@@ -17,6 +17,15 @@ from app.sandbox.docker import DockerSandbox
 IMAGE = "platform-sandbox:dev"
 
 
+def _sandbox() -> DockerSandbox:
+    return DockerSandbox(
+        IMAGE,
+        network="academy-sandbox",
+        gateway_name="academy-llm-gateway-8001",
+        gateway_target="host.containers.internal:8001",
+    )
+
+
 def _image_available() -> bool:
     if shutil.which("docker") is None:
         return False
@@ -29,7 +38,7 @@ pytestmark = pytest.mark.skipif(not _image_available(), reason="Docker or sandbo
 
 def _run(spec: RunSpec) -> list[SandboxEvent]:
     async def collect() -> list[SandboxEvent]:
-        return [e async for e in DockerSandbox(IMAGE).run(spec)]
+        return [e async for e in _sandbox().run(spec)]
 
     return asyncio.run(collect())
 
@@ -88,3 +97,20 @@ def test_check_mode_end_to_end(tmp_path: Path, code: str, expected: bool) -> Non
     _run(build_spec(RunMode.check, exercise, workspace, out))
     results = parse_junit(out / "junit.xml")
     assert [r.passed for r in results] == [expected]
+
+
+def test_cleanup_removes_gateway_and_network() -> None:
+    from app.sandbox.cleanup import cleanup
+
+    name, network = "academy-llm-gateway-cleanup-test", "academy-sandbox-cleanup-test"
+    sandbox = DockerSandbox(
+        IMAGE, network=network, gateway_name=name, gateway_target="host.containers.internal:1"
+    )
+    asyncio.run(sandbox.prepare())
+    # Scoped to this test's names: a running dev gateway must stay untouched.
+    removed = asyncio.run(cleanup(prefixes=(name,), network=network))
+    assert removed == [f"container {name}", f"network {network}"]
+    names = subprocess.run(
+        ["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True
+    ).stdout.split()
+    assert name not in names

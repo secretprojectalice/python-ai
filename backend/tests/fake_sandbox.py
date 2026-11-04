@@ -17,6 +17,9 @@ class FakeSandbox:
     # Simulates learner code doing work while the run is live (e.g. calling the LLM proxy).
     during: Callable[[RunSpec], Awaitable[None]] | None = None
 
+    async def prepare(self) -> None:
+        pass
+
     async def run(self, spec: RunSpec) -> AsyncIterator[SandboxEvent]:
         self.specs.append(spec)
         if self.error:

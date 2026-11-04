@@ -37,6 +37,7 @@ def client(
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/test.db")
     monkeypatch.setenv("CONTENT_DIR", str(FIXTURE_CONTENT))
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("LLM_PROXY_ENABLED", "false")
     _clear_caches()
     app.dependency_overrides[get_key_validator] = lambda: fake_validator
     app.dependency_overrides[get_sandbox] = lambda: sandbox

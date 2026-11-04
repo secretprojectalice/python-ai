@@ -15,6 +15,8 @@ class RunSpec:
     output_dir: Path | None = None  # host dir mounted rw at /out (e.g. test reports)
     env: Mapping[str, str] = field(default_factory=dict)
     timeout_s: int = 120
+    # none: no network at all. llm: internal network whose only reachable host is the gateway.
+    network: Literal["none", "llm"] = "none"
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,10 @@ SandboxEvent = Output | Exit
 
 
 class Sandbox(Protocol):
+    async def prepare(self) -> None:
+        """Create shared infrastructure (networks, gateway). Called once at backend startup."""
+        ...
+
     def run(self, spec: RunSpec) -> AsyncIterator[SandboxEvent]:
         """Run a command; yield output as it arrives, then exactly one Exit."""
         ...

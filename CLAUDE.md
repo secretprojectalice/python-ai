@@ -11,15 +11,15 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Current status
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
-- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget (awaiting review) · 2d-2 gateway network, proxy port, end-to-end demo
-- [ ] Step 3: frontend (onboarding, lesson reader, editor, quiz, trace panel)
+- [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
+- [ ] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz · 3b editor, runs, trace panel
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
 
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
 - Stack: FastAPI + SQLite · React/Vite/TS + Tailwind + shadcn/ui + Monaco.
-- Code runs server-side: one short-lived, locked-down Docker container per run (`app/sandbox/`), with the workspace persisted on the host (`data/workspaces/<user>/<exercise>`). `check` mode mounts the hidden tests read-only and parses pytest's JUnit XML report. No network until 2d.
+- Code runs server-side: one short-lived, locked-down Docker container per run (`app/sandbox/`), with the workspace persisted on the host (`data/workspaces/<user>/<exercise>`). `check` mode mounts the hidden tests read-only and parses pytest's JUnit XML report. Run mode joins the internal `academy-sandbox` network (only the gateway is reachable); check mode has no network.
 - The learner's Anthropic key is stored encrypted on the server. The sandbox calls the LLM through the platform proxy (`ANTHROPIC_BASE_URL`), which injects the key and records traces and cost.
 - Content: Markdown in `content/`. Exercises have `starter/`, `solution/`, `tests/` and recorded LLM fixtures.
 - Running project: a Research Assistant built up across modules. LangGraph from Module 6.
@@ -42,6 +42,11 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - Frontend (`frontend/`): `corepack pnpm build | lint | test` (pnpm is not installed globally; use corepack)
 
 ## Gotchas
+- The LLM proxy is a second uvicorn server started in the main app's lifespan (`app/main.py`), with signal capture disabled. Unit tests set `LLM_PROXY_ENABLED=false`; `tests/test_e2e_llm.py` uses port 18001 and its own gateway.
+- Podman: `host.containers.internal` reaches the Mac's 127.0.0.1 from the default bridge only, never from the `--internal` network. Docker Desktop: set `SANDBOX_HOST_ALIAS=host.docker.internal`.
+- The gateway needs a moment to listen after `docker run -d`. `prepare()` waits for its log line.
+- The gateway and network intentionally outlive the backend, so `--reload` stays fast. Clean up with `uv run python -m app.sandbox.cleanup`. Tests must call `cleanup()` with their own prefixes so they never remove the dev gateway.
+- Until Module 0 exists, try things with `CONTENT_DIR=tests/fixtures/content` (see README "Try it").
 - Current Anthropic SDKs send the key as `Authorization: Bearer`; older ones send `x-api-key`. The proxy accepts both and forwards `x-api-key`.
 - In tests, a fake streamed httpx response needs an async iterator as `content`; a `bytes` body is pre-read and `aiter_raw()` fails.
 - `create_all` doesn't add columns to existing tables. After a schema change, the local `backend/data/app.db` must be recreated (until Alembic is introduced). Decision: add Alembic before Module 0 (step 4).

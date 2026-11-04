@@ -26,7 +26,7 @@ flowchart LR
     subgraph C["Container (docker run --rm, per run)"]
         direction TB
         PY["python main.py<br/>or pytest /check/tests"]
-        L["non-root uid 10001 · 1 CPU · 1 GB<br/>read-only FS · no network · timeout"]
+        L["non-root uid 10001 · 1 CPU · 1 GB<br/>read-only FS · timeout<br/>network: none (check) / gateway only (run)"]
     end
 
     B -- "1. PUT /files" --> R
@@ -76,7 +76,7 @@ sequenceDiagram
     API->>RM: follow live event log
 
     RM->>DS: run(RunSpec)
-    DS->>P: docker run --rm (limits, mounts, no network)
+    DS->>P: docker run --rm (limits, mounts, network)
     P->>C: start container
     C->>C: python main.py  /  pytest /check/tests
     loop while running
@@ -106,7 +106,7 @@ sequenceDiagram
 | Result | exit code 0 → `succeeded` | every test passed → `succeeded` |
 
 ## 4. Safety limits (every container)
-Non-root user (uid 10001) · 1 CPU · 1 GB RAM, no swap · max 256 processes · all Linux capabilities dropped · `no-new-privileges` · read-only root filesystem (only `/tmp` is writable, 64 MB) · **no network**. In 2d this becomes a dedicated network that only reaches the LLM proxy · hard kill on timeout.
+Non-root user (uid 10001) · 1 CPU · 1 GB RAM, no swap · max 256 processes · all Linux capabilities dropped · `no-new-privileges` · read-only root filesystem (only `/tmp` is writable, 64 MB) · **network:** `check` runs have none; `run` runs join the internal `academy-sandbox` network, where the only reachable host is the LLM gateway (see [llm-proxy.md](llm-proxy.md)) · hard kill on timeout.
 
 ## 5. Output path: from `print()` to the browser
 

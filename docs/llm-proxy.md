@@ -2,7 +2,7 @@
 
 Learner code calls Claude with the normal `anthropic` SDK, but **it never sees your API key**. Each live **Run** gets a short-lived **run token**. The platform's LLM proxy swaps that token for your real key, forwards the call to Anthropic, and records a trace span (tokens, cost, request and response) that shows up live in the browser.
 
-> Status: proxy, tokens, traces and budget are built in **2d-1**. The network part (the gateway container and the proxy on its own port) arrives in **2d-2**. Until then, sandboxes have no network at all.
+> The proxy listens on its **own port (8001)**, served from the backend process, so live trace events go straight to the run. The platform API (8000) is never reachable from a sandbox.
 
 ## 1. Components
 
@@ -13,7 +13,7 @@ flowchart LR
         ENV["env:<br/>ANTHROPIC_BASE_URL = gateway<br/>ANTHROPIC_API_KEY = run token"]
     end
 
-    subgraph NET["internal network (no internet) · 2d-2"]
+    subgraph NET["academy-sandbox: internal network, no internet"]
         GW["academy-llm-gateway<br/>TCP relay container"]
     end
 
@@ -46,7 +46,8 @@ flowchart LR
 | `llm/stream.py` → `StreamAccumulator` | While relaying a streamed response byte-for-byte, rebuilds the message (text, tool calls) and usage from the SSE events |
 | `llm/pricing.py` | Price table (USD per million tokens) → estimated cost per call |
 | `llm/tracing.py` | Saves an `llm_calls` row, publishes a `trace` event to the live run, and sends a `warning` event when the monthly budget is crossed |
-| Gateway container (2d-2) | The only thing the sandbox network can reach. Relays TCP to the proxy port |
+| `sandbox/docker.py` → `prepare()` | At backend startup: creates the internal network `academy-sandbox` and starts the gateway container (both idempotent). If Docker isn't running, the API still starts and runs fail with a clear error |
+| `sandbox-image/gateway.py` | Gateway container `academy-llm-gateway-<port>`, attached to the internal network and the default bridge. Relays raw TCP from `:8080` to exactly one target: `host.containers.internal:8001` |
 
 ## 2. One call, step by step
 
@@ -97,7 +98,7 @@ sequenceDiagram
 |---|---|
 | Key never in the sandbox | The sandbox only gets the run token. The real key is decrypted in the proxy, only for the outgoing request |
 | Stolen token | Useless after the run: it only works while its run is `queued` or `running`. Only its hash is stored |
-| Sandbox calling the platform API (e.g. to reveal solutions) | The proxy is a **separate app on its own port**, and the sandbox network reaches only that port (2d-2) |
+| Sandbox calling the platform API (e.g. to reveal solutions) | The proxy is a **separate app on its own port**. Sandboxes sit on an internal network whose only reachable host is the gateway, which relays to that one port. Verified by `tests/test_e2e_llm.py`: internet, `:8000` and even a direct `:8001` are blocked; only the gateway is open |
 | Deterministic checks | `check` runs get **no** token and no network. Tests use recorded fixtures |
 | SDK compatibility | Accepts the token as `Authorization: Bearer` (current SDKs) or `x-api-key` (older ones). Errors use Anthropic's error shape, so the SDK raises its normal typed exceptions |
 | Streaming | Bytes are relayed unchanged and in real time; parsing happens on a copy |

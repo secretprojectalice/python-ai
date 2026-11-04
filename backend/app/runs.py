@@ -74,6 +74,7 @@ def build_spec(
             workspace=workspace,
             env=env,
             timeout_s=exercise.timeout_s,
+            network="llm" if llm_token else "none",
         )
     extra = {"/check/tests": exercise.tests_dir}
     if exercise.fixtures_dir.is_dir():

@@ -34,7 +34,13 @@ KeyValidatorDep = Annotated[KeyValidator, Depends(get_key_validator)]
 
 @lru_cache
 def get_sandbox() -> Sandbox:
-    return DockerSandbox(get_settings().sandbox_image)
+    s = get_settings()
+    return DockerSandbox(
+        image=s.sandbox_image,
+        network=s.sandbox_network,
+        gateway_name=s.gateway_name,
+        gateway_target=f"{s.sandbox_host_alias}:{s.llm_proxy_port}",
+    )
 
 
 SandboxDep = Annotated[Sandbox, Depends(get_sandbox)]

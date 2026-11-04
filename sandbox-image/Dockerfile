@@ -9,6 +9,8 @@ ENV PYTHONUNBUFFERED=1 \
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-deps -r /tmp/requirements.txt && rm /tmp/requirements.txt
 
+COPY gateway.py /opt/gateway.py
+
 RUN useradd --create-home --uid 10001 learner
 USER learner
 WORKDIR /workspace

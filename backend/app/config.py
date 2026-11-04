@@ -13,8 +13,22 @@ class Settings(BaseSettings):
     data_dir: Path = Path(__file__).resolve().parents[1] / "data"  # workspaces, run outputs
     sandbox_image: str = "platform-sandbox:dev"
     anthropic_api_url: str = "https://api.anthropic.com"  # upstream of the LLM proxy
-    # How learner code inside the sandbox reaches the LLM proxy (wired up in 2d-2).
-    sandbox_llm_base_url: str = "http://academy-llm-gateway:8080"
+    # LLM proxy: its own port, served from the backend process (sandboxes reach only this).
+    llm_proxy_enabled: bool = True
+    llm_proxy_host: str = "127.0.0.1"
+    llm_proxy_port: int = 8001
+    # Sandbox networking: internal network (no internet) + a gateway relaying to the proxy.
+    sandbox_network: str = "academy-sandbox"
+    sandbox_host_alias: str = "host.containers.internal"  # Docker Desktop: host.docker.internal
+
+    @property
+    def gateway_name(self) -> str:
+        return f"academy-llm-gateway-{self.llm_proxy_port}"
+
+    @property
+    def sandbox_llm_base_url(self) -> str:
+        """How learner code inside the sandbox reaches the LLM proxy."""
+        return f"http://{self.gateway_name}:8080"
 
 
 @lru_cache

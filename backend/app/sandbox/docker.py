@@ -14,8 +14,42 @@ PIDS_LIMIT = "256"
 
 
 class DockerSandbox:
-    def __init__(self, image: str) -> None:
+    def __init__(self, image: str, network: str, gateway_name: str, gateway_target: str) -> None:
         self.image = image
+        self.network = network
+        self.gateway_name = gateway_name
+        self.gateway_target = gateway_target  # host:port of the LLM proxy, seen from containers
+
+    async def prepare(self) -> None:
+        """Idempotent: internal network + gateway container (sandbox -> gateway -> LLM proxy)."""
+        if (await _docker("network", "inspect", self.network))[0] != 0:
+            await _check("network", "create", "--internal", self.network)
+        code, out = await _docker("inspect", "-f", "{{.State.Running}}", self.gateway_name)
+        if code == 0 and out.strip() == "true":
+            return
+        await _docker("rm", "-f", self.gateway_name)
+        await _check(
+            "run", "-d", "--rm", "--name", self.gateway_name,
+            "--network", "bridge",  # default network: can reach the host
+            "--user", "10001:10001", "--cpus", "0.5", "--memory", "128m",
+            "--pids-limit", "64", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+            "--read-only",
+            "-e", f"GATEWAY_TARGET={self.gateway_target}",
+            self.image, "python", "/opt/gateway.py",
+        )  # fmt: skip
+        await _check("network", "connect", self.network, self.gateway_name)
+        await self._wait_for_gateway()
+
+    async def _wait_for_gateway(self, timeout_s: float = 10) -> None:
+        """The relay prints a line once it listens; don't report ready before that."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout_s
+        while loop.time() < deadline:
+            _, logs = await _docker("logs", self.gateway_name)
+            if "gateway :8080" in logs:
+                return
+            await asyncio.sleep(0.1)
+        raise DockerError(f"{self.gateway_name} did not start listening within {timeout_s}s")
 
     def _docker_args(self, spec: RunSpec, name: str) -> list[str]:
         ws_mode = "rw" if spec.workspace_writable else "ro"
@@ -26,7 +60,7 @@ class DockerSandbox:
             "--pids-limit", PIDS_LIMIT,
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--read-only", "--tmpfs", "/tmp:rw,size=64m",
-            "--network", "none",  # 2d: dedicated network that only reaches the LLM proxy
+            "--network", self.network if spec.network == "llm" else "none",
             "--workdir", "/workspace",
             "-v", f"{spec.workspace.resolve()}:/workspace:{ws_mode}",
         ]  # fmt: skip
@@ -79,6 +113,25 @@ class DockerSandbox:
             for task in pumps:
                 task.cancel()
         yield Exit(code=None if timed_out else proc.returncode, timed_out=timed_out)
+
+
+class DockerError(RuntimeError):
+    pass
+
+
+async def _docker(*args: str) -> tuple[int, str]:
+    proc = await asyncio.create_subprocess_exec(
+        "docker", *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
+    )
+    out, _ = await proc.communicate()
+    return proc.returncode or 0, out.decode(errors="replace")
+
+
+async def _check(*args: str) -> str:
+    code, out = await _docker(*args)
+    if code != 0:
+        raise DockerError(f"docker {args[0]} failed: {out.strip()}")
+    return out
 
 
 async def _kill(name: str) -> None:

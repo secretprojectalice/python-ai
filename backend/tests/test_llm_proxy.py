@@ -126,7 +126,7 @@ def test_run_gets_token_and_proxy_url_not_real_key(
 ) -> None:
     client.post(RUNS, json={"mode": "run"})
     env = sandbox.specs[0].env
-    assert env["ANTHROPIC_BASE_URL"] == "http://academy-llm-gateway:8080"
+    assert env["ANTHROPIC_BASE_URL"] == "http://academy-llm-gateway-8001:8080"
     assert env["ANTHROPIC_API_KEY"] != VALID_KEY and len(env["ANTHROPIC_API_KEY"]) > 30
 
 
