@@ -1,9 +1,11 @@
 from fastapi import APIRouter, HTTPException, Response, status
+from sqlalchemy.orm import Session
 
 from app import crypto
 from app.catalog import MODEL_IDS, MODELS
 from app.deps import CurrentUser, KeyValidatorDep, SessionDep
 from app.key_validation import InvalidKeyError
+from app.llm.tracing import month_spend
 from app.models import ApiKey, User
 from app.schemas import ApiKeyIn, ApiKeyStatus, ModelInfo, Profile, ProfileUpdate, Provider, Role
 
@@ -22,13 +24,14 @@ def _key_statuses(user: User) -> list[ApiKeyStatus]:
     ]
 
 
-def _profile(user: User) -> Profile:
+def _profile(user: User, session: Session) -> Profile:
     return Profile(
         display_name=user.display_name,
         role=Role(user.role),
         onboarding_completed=user.onboarding_completed,
         model=user.model,
         monthly_budget_usd=user.monthly_budget_usd,
+        month_spend_usd=round(month_spend(session, user.id), 6),
         keys=_key_statuses(user),
     )
 
@@ -39,8 +42,8 @@ def list_models() -> list[ModelInfo]:
 
 
 @router.get("/profile")
-def get_profile(user: CurrentUser) -> Profile:
-    return _profile(user)
+def get_profile(user: CurrentUser, session: SessionDep) -> Profile:
+    return _profile(user, session)
 
 
 @router.patch("/profile")
@@ -51,7 +54,7 @@ def update_profile(update: ProfileUpdate, user: CurrentUser, session: SessionDep
     for field, value in changes.items():
         setattr(user, field, value)
     session.commit()
-    return _profile(user)
+    return _profile(user, session)
 
 
 @router.put(

@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
 
 from app.deps import CurrentUser, RunManagerDep, SessionDep
+from app.llm.tracing import run_trace
 from app.models import Run as RunRow
 from app.schemas import Run, RunEvent, RunMode, RunStatus, TestResult
 
@@ -19,7 +20,8 @@ def _get_row(run_id: str, user: CurrentUser, session: SessionDep) -> RunRow:
     return row
 
 
-def _to_schema(row: RunRow) -> Run:
+def _to_schema(row: RunRow, session: SessionDep) -> Run:
+    trace, totals = run_trace(session, row)
     return Run(
         id=row.id,
         exercise_id=row.exercise_id,
@@ -29,12 +31,14 @@ def _to_schema(row: RunRow) -> Run:
         stdout=row.stdout,
         stderr=row.stderr,
         tests=[TestResult.model_validate(t) for t in row.tests],
+        trace=trace,
+        totals=totals,
     )
 
 
 @router.get("/{run_id}", responses=NOT_FOUND)
 def get_run(run_id: str, user: CurrentUser, session: SessionDep) -> Run:
-    return _to_schema(_get_row(run_id, user, session))
+    return _to_schema(_get_row(run_id, user, session), session)
 
 
 def _replay(run: Run) -> list[RunEvent]:
@@ -42,6 +46,7 @@ def _replay(run: Run) -> list[RunEvent]:
     events = [
         RunEvent(type=t, text=x) for t, x in (("stdout", run.stdout), ("stderr", run.stderr)) if x
     ]
+    events += [RunEvent(type="trace", span=span) for span in run.trace]
     events += [RunEvent(type="test", result=r) for r in run.tests]
     return [*events, RunEvent(type="done", status=run.status, exit_code=run.exit_code)]
 
@@ -57,7 +62,7 @@ def run_events(
     """Server-Sent Events: each `data:` line is a RunEvent JSON. Replays from the start."""
     row = _get_row(run_id, user, session)
     live = runs.live.get(run_id)
-    snapshot = None if live else _replay(_to_schema(row))
+    snapshot = None if live else _replay(_to_schema(row, session))
 
     async def stream() -> AsyncIterator[str]:
         events = live.follow() if live else _iterate(snapshot or [])

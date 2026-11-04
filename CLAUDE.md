@@ -11,7 +11,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Current status
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
-- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow (awaiting review) · 2d LLM proxy
+- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget (awaiting review) · 2d-2 gateway network, proxy port, end-to-end demo
 - [ ] Step 3: frontend (onboarding, lesson reader, editor, quiz, trace panel)
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
@@ -27,6 +27,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 
 ## Docs
 - [docs/sandbox.md](docs/sandbox.md): how the sandbox works (diagrams)
+- [docs/llm-proxy.md](docs/llm-proxy.md): how the LLM proxy, run tokens and traces work (diagrams)
 
 ## Layout
 `backend/` · `frontend/` · `sandbox-image/` · `content/` · `docs/`
@@ -41,6 +42,9 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - Frontend (`frontend/`): `corepack pnpm build | lint | test` (pnpm is not installed globally; use corepack)
 
 ## Gotchas
+- Current Anthropic SDKs send the key as `Authorization: Bearer`; older ones send `x-api-key`. The proxy accepts both and forwards `x-api-key`.
+- In tests, a fake streamed httpx response needs an async iterator as `content`; a `bytes` body is pre-read and `aiter_raw()` fails.
+- `create_all` doesn't add columns to existing tables. After a schema change, the local `backend/data/app.db` must be recreated (until Alembic is introduced). Decision: add Alembic before Module 0 (step 4).
 - `tests/fixtures/` is excluded from pytest collection and mypy (fixture exercises contain their own hidden tests).
 - `tests/test_docker_sandbox.py` is skipped unless Docker is running and the sandbox image is built. The local engine is Podman (5.8.5); the `docker` CLI talks to it through `/var/run/docker.sock`.
 - Endpoints that start background tasks must be `async def`, so they run on the event loop.

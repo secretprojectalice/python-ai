@@ -63,8 +63,34 @@ class Run(Base):
     stdout: Mapped[str] = mapped_column(default="")
     stderr: Mapped[str] = mapped_column(default="")
     tests: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list)
+    # sha256 of the short-lived token the sandbox uses to call the LLM proxy (run mode only)
+    llm_token_hash: Mapped[str | None] = mapped_column(default=None, index=True)
     created_at: Mapped[datetime] = mapped_column(default=_now)
     finished_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class LlmCall(Base):
+    """One request that went through the LLM proxy: a trace span."""
+
+    __tablename__ = "llm_calls"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    endpoint: Mapped[str]  # messages | count_tokens
+    model: Mapped[str | None]
+    started_at: Mapped[datetime]
+    duration_ms: Mapped[int]
+    status_code: Mapped[int]
+    input_tokens: Mapped[int] = mapped_column(default=0)
+    output_tokens: Mapped[int] = mapped_column(default=0)
+    cache_read_tokens: Mapped[int] = mapped_column(default=0)
+    cache_write_tokens: Mapped[int] = mapped_column(default=0)
+    cost_usd: Mapped[float | None] = mapped_column(default=None)
+    stop_reason: Mapped[str | None] = mapped_column(default=None)
+    tool_uses: Mapped[list[str]] = mapped_column(JSON, default=list)
+    request: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
+    response: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
 
 class ExerciseProgress(Base):

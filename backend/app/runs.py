@@ -1,6 +1,8 @@
 """Executes runs in the background, fans out live events, persists results."""
 
 import asyncio
+import hashlib
+import secrets
 import shutil
 import uuid
 import xml.etree.ElementTree as ET
@@ -52,11 +54,25 @@ class LiveRun:
                 return
 
 
-def build_spec(mode: RunMode, exercise: ExerciseDef, workspace: Path, out_dir: Path) -> RunSpec:
+def build_spec(
+    mode: RunMode,
+    exercise: ExerciseDef,
+    workspace: Path,
+    out_dir: Path,
+    llm_token: str | None = None,
+) -> RunSpec:
     if mode is RunMode.run:
+        env = {}
+        if llm_token:
+            # The SDK in the sandbox talks to our proxy with a run token, never the real key.
+            env = {
+                "ANTHROPIC_BASE_URL": get_settings().sandbox_llm_base_url,
+                "ANTHROPIC_API_KEY": llm_token,
+            }
         return RunSpec(
             command=["python", exercise.entrypoint],
             workspace=workspace,
+            env=env,
             timeout_s=exercise.timeout_s,
         )
     extra = {"/check/tests": exercise.tests_dir}
@@ -81,6 +97,10 @@ def build_spec(mode: RunMode, exercise: ExerciseDef, workspace: Path, out_dir: P
         env={"PYTHONPATH": "/workspace", "FIXTURES_DIR": "/check/fixtures"},
         timeout_s=exercise.timeout_s,
     )
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def parse_junit(path: Path) -> list[TestResult]:
@@ -113,6 +133,8 @@ class RunManager:
         workspace: Path,
     ) -> str:
         run_id = uuid.uuid4().hex
+        # Checks are deterministic (recorded fixtures), so only live runs get LLM access.
+        llm_token = secrets.token_urlsafe(32) if mode is RunMode.run else None
         with Session(get_engine()) as session:
             session.add(
                 Run(
@@ -121,18 +143,20 @@ class RunManager:
                     exercise_id=exercise.id,
                     mode=mode.value,
                     status=RunStatus.queued.value,
+                    llm_token_hash=hash_token(llm_token) if llm_token else None,
                 )
             )
             session.commit()
         self.live[run_id] = LiveRun()
-        task = asyncio.create_task(self._execute(sandbox, run_id, exercise, mode, workspace))
+        spec = build_spec(
+            mode, exercise, workspace, get_settings().data_dir / "runs" / run_id, llm_token
+        )
+        task = asyncio.create_task(self._execute(sandbox, run_id, mode, spec))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return run_id
 
-    async def _execute(
-        self, sandbox: Sandbox, run_id: str, exercise: ExerciseDef, mode: RunMode, workspace: Path
-    ) -> None:
+    async def _execute(self, sandbox: Sandbox, run_id: str, mode: RunMode, spec: RunSpec) -> None:
         live = self.live[run_id]
         out_dir = get_settings().data_dir / "runs" / run_id
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -141,7 +165,7 @@ class RunManager:
         exit_event = Exit(code=None)
         _update(run_id, status=RunStatus.running.value)
         try:
-            async for event in sandbox.run(build_spec(mode, exercise, workspace, out_dir)):
+            async for event in sandbox.run(spec):
                 if isinstance(event, Output):
                     (stdout if event.stream == "stdout" else stderr).append(event.text)
                     await live.publish(RunEvent(type=event.stream, text=event.text))

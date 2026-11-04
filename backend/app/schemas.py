@@ -1,6 +1,7 @@
 """API request/response models. FastAPI generates the OpenAPI contract from these."""
 
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -44,6 +45,7 @@ class Profile(ApiModel):
     onboarding_completed: bool
     model: str
     monthly_budget_usd: float | None = Field(description="Soft warning threshold, per month")
+    month_spend_usd: float = Field(description="Estimated LLM spend this calendar month (UTC)")
     keys: list[ApiKeyStatus]
 
 
@@ -157,6 +159,34 @@ class TestResult(ApiModel):
     message: str | None = None
 
 
+class TraceSpan(ApiModel):
+    """One LLM call made by learner code through the platform proxy."""
+
+    id: int
+    kind: str = Field(default="llm_call", examples=["llm_call"])
+    endpoint: str = Field(examples=["messages", "count_tokens"])
+    model: str | None
+    start_ms: int = Field(description="Offset from run start")
+    duration_ms: int
+    status_code: int
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    cost_usd: float | None = Field(description="Estimate; null for unknown models")
+    stop_reason: str | None
+    tool_uses: list[str] = Field(description="Names of tools the model asked to call")
+    request: dict[str, Any] | None = Field(description="Request body sent by learner code")
+    response: dict[str, Any] | None = Field(description="Response (rebuilt when streamed)")
+
+
+class RunTotals(ApiModel):
+    llm_calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+
+
 class Run(ApiModel):
     id: str
     exercise_id: str
@@ -166,14 +196,17 @@ class Run(ApiModel):
     stdout: str
     stderr: str
     tests: list[TestResult]
+    trace: list[TraceSpan]
+    totals: RunTotals
 
 
 class RunEvent(ApiModel):
     """One Server-Sent Event. `type` decides which other fields are set."""
 
-    type: str = Field(examples=["stdout", "stderr", "test", "done"])
+    type: str = Field(examples=["stdout", "stderr", "test", "trace", "warning", "done"])
     text: str | None = None
     result: TestResult | None = None
+    span: TraceSpan | None = None
     status: RunStatus | None = None
     exit_code: int | None = None
 
