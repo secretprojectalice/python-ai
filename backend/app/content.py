@@ -47,6 +47,30 @@ class QuizDef(BaseModel):
         return next((q for q in self.questions if q.id == question_id), None)
 
 
+class ExerciseDef(BaseModel):
+    id: str
+    lesson: str  # lesson id
+    title: str
+    markdown: str
+    kind: Literal["exercise", "project_step"] = "exercise"
+    entrypoint: str = "main.py"
+    timeout_s: int = 120
+    hints: list[str] = []
+    dir: Path  # exercises/<slug>/ with starter/, solution/, tests/, fixtures/
+
+    @property
+    def starter_dir(self) -> Path:
+        return self.dir / "starter"
+
+    @property
+    def tests_dir(self) -> Path:
+        return self.dir / "tests"
+
+    @property
+    def fixtures_dir(self) -> Path:
+        return self.dir / "fixtures"
+
+
 class LessonDef(BaseModel):
     id: str
     module_id: str
@@ -65,6 +89,7 @@ class ModuleDef(BaseModel):
     optional: bool = False
     markdown: str = ""
     lessons: list[LessonDef] = []
+    exercises: list[ExerciseDef] = []
 
 
 class Course(BaseModel):
@@ -80,6 +105,9 @@ class Course(BaseModel):
 
     def quiz(self, quiz_id: str) -> QuizDef | None:
         return next((x.quiz for x in self.lessons if x.quiz and x.quiz.id == quiz_id), None)
+
+    def exercise(self, exercise_id: str) -> ExerciseDef | None:
+        return next((e for m in self.modules for e in m.exercises if e.id == exercise_id), None)
 
     def neighbours(self, lesson_id: str) -> tuple[str | None, str | None]:
         ids = [x.id for x in self.lessons]
@@ -101,8 +129,12 @@ def _load_module(module_dir: Path) -> ModuleDef:
 
     exercises: dict[str, list[str]] = {}  # lesson id -> exercise ids
     for ex_file in sorted(module_dir.glob("exercises/*/exercise.md")):
-        ex_meta, _ = _read_frontmatter(ex_file)
-        exercises.setdefault(ex_meta["lesson"], []).append(ex_meta["id"])
+        ex_meta, ex_body = _read_frontmatter(ex_file)
+        exercise = ExerciseDef(**ex_meta, markdown=ex_body, dir=ex_file.parent)
+        if not exercise.starter_dir.is_dir():
+            raise ContentError(f"{ex_file.parent}: missing starter/")
+        module.exercises.append(exercise)
+        exercises.setdefault(exercise.lesson, []).append(exercise.id)
 
     for lesson_file in sorted(module_dir.glob("lessons/*.md")):
         lesson_meta, lesson_body = _read_frontmatter(lesson_file)
@@ -141,6 +173,9 @@ def load_course(content_dir: Path) -> Course:
         raise ContentError("duplicate lesson ids")
     if len({m.id for m in modules}) != len(modules):
         raise ContentError("duplicate module ids")
+    exercise_ids = [e.id for m in modules for e in m.exercises]
+    if len(set(exercise_ids)) != len(exercise_ids):
+        raise ContentError("duplicate exercise ids")
     return Course(modules=modules)
 
 

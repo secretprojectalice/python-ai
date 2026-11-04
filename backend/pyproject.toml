@@ -29,6 +29,7 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["fixtures"]
 
 [dependency-groups]
 dev = [

@@ -1,11 +1,14 @@
-# Learner code runs here. Stub: libraries get pinned in step 2.
+# Image learner code runs in. One short-lived container per run (docker run --rm).
+# Build: docker build -t platform-sandbox:dev sandbox-image
 FROM python:3.12-slim
 
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-deps -r /tmp/requirements.txt && rm /tmp/requirements.txt
+
 RUN useradd --create-home --uid 10001 learner
-WORKDIR /workspace
-RUN chown learner:learner /workspace
-
-# TODO(step 2): COPY requirements.lock + pip install (anthropic, pydantic, httpx, pytest, ...)
-
 USER learner
-CMD ["sleep", "infinity"]
+WORKDIR /workspace

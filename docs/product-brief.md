@@ -50,8 +50,8 @@ Module → lessons (15–30 min) → each lesson: reading, 3–5 question quiz, 
 
 ## 6. Architecture
 ```
-Browser (React SPA) ──HTTP/WS──▶ FastAPI ──▶ Sandbox interface ──▶ Docker container per learner
-                                    │                                   │ (persistent workspace)
+Browser (React SPA) ──HTTP/SSE─▶ FastAPI ──▶ Sandbox interface ──▶ short-lived Docker container per run
+                                    │                                   │ (workspace persisted on host, mounted)
                                     │                                   ▼
                                     └──── LLM proxy ◀── ANTHROPIC_BASE_URL + session token
                                               │ injects real key, records traces/cost, enforces budget
@@ -59,7 +59,7 @@ Browser (React SPA) ──HTTP/WS──▶ FastAPI ──▶ Sandbox interface �
                                          Anthropic API
 ```
 - The learner's key never reaches the browser or the sandbox.
-- `Sandbox` interface (`run`, `read_file`, `write_file`): local Docker now; hosted (e.g. E2B) can be swapped in when moving to the cloud.
+- `Sandbox` interface (`run(spec)` → streamed output events): local Docker now (one locked-down `docker run --rm` per run); hosted (e.g. E2B) can be swapped in when moving to the cloud. A warm container pool can be added behind the same interface if start latency is too high.
 - Search: bundled corpus + mock search by default; real Tavily search is optional (BYOK).
 
 ## 7. Tech Stack
@@ -80,7 +80,7 @@ Browser (React SPA) ──HTTP/WS──▶ FastAPI ──▶ Sandbox interface �
 - Claude drafts content; the product owner reviews it.
 
 ## 9. Non-Functional Requirements
-- **Performance:** run start < 2 s warm / < 10 s cold; streamed output; default 120 s timeout (per-exercise override); idle container stopped after 30 min, workspace kept; 1–3 concurrent users.
+- **Performance:** run start < 2 s warm / < 10 s cold; streamed output; default 120 s timeout (per-exercise override); 1–3 concurrent users.
 - **Security:** non-root, unprivileged containers; 1 CPU / 1 GB RAM / disk quota; outbound network only via proxy + allowlist; keys encrypted at rest (master key in `.env`); no secrets in logs/traces; no external telemetry.
 - **Compatibility:** latest desktop Chrome & Firefox; English only; light/dark theme; basic a11y (semantic HTML, contrast).
 - **Maintainability:** pinned dependencies in the sandbox image; config via env vars; nothing local-only baked in.

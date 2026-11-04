@@ -51,6 +51,22 @@ class LessonProgress(Base):
     completed_at: Mapped[datetime] = mapped_column(default=_now)
 
 
+class Run(Base):
+    __tablename__ = "runs"
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # uuid hex
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    exercise_id: Mapped[str]
+    mode: Mapped[str]  # run | check
+    status: Mapped[str]  # queued | running | succeeded | failed | timed_out
+    exit_code: Mapped[int | None] = mapped_column(default=None)
+    stdout: Mapped[str] = mapped_column(default="")
+    stderr: Mapped[str] = mapped_column(default="")
+    tests: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    finished_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class QuizAttempt(Base):
     """Every submitted answer is kept: feeds quiz scores and the progress dashboard."""
 

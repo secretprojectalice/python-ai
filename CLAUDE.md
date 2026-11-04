@@ -11,7 +11,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Current status
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
-- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs (awaiting review) · 2c sandbox and runs · 2d LLM proxy
+- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs (awaiting review) · 2c-2 exercise workflow (details, hints, solution, reset, pass status) · 2d LLM proxy
 - [ ] Step 3: frontend (onboarding, lesson reader, editor, quiz, trace panel)
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
@@ -19,11 +19,14 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
 - Stack: FastAPI + SQLite · React/Vite/TS + Tailwind + shadcn/ui + Monaco.
-- Code runs server-side in a per-learner Docker container behind a `Sandbox` interface (hosted sandbox possible later).
+- Code runs server-side: one short-lived, locked-down Docker container per run (`app/sandbox/`), with the workspace persisted on the host (`data/workspaces/<user>/<exercise>`). `check` mode mounts the hidden tests read-only and parses pytest's JUnit XML report. No network until 2d.
 - The learner's Anthropic key is stored encrypted on the server. The sandbox calls the LLM through the platform proxy (`ANTHROPIC_BASE_URL`), which injects the key and records traces and cost.
 - Content: Markdown in `content/`. Exercises have `starter/`, `solution/`, `tests/` and recorded LLM fixtures.
 - Running project: a Research Assistant built up across modules. LangGraph from Module 6.
 - Default model: Haiku 5.5; Sonnet 5.5 for planning and multi-agent.
+
+## Docs
+- [docs/sandbox.md](docs/sandbox.md): how the sandbox works (diagrams)
 
 ## Layout
 `backend/` · `frontend/` · `sandbox-image/` · `content/` · `docs/`
@@ -34,8 +37,13 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 
 ## Commands
 - Backend (`backend/`): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app tests`
+- Sandbox image: `docker build -t platform-sandbox:dev sandbox-image`. Libraries are pinned in `sandbox-image/requirements.txt` via `uv pip compile`.
 - Frontend (`frontend/`): `corepack pnpm build | lint | test` (pnpm is not installed globally; use corepack)
 
 ## Gotchas
+- `tests/fixtures/` is excluded from pytest collection (fixture exercises contain their own hidden tests).
+- `tests/test_docker_sandbox.py` is skipped unless Docker is running and the sandbox image is built. The local engine is Podman (5.8.5); the `docker` CLI talks to it through `/var/run/docker.sock`.
+- Endpoints that start background tasks must be `async def`, so they run on the event loop.
+- Open: the IDE flags 1 high-severity vulnerability in the `python:3.12-slim` base image; pin a patched digest.
 - TypeScript is pinned to 6.x because typescript-eslint doesn't support TS 7 yet.
 - Starlette shows a deprecation warning recommending `httpx2` for TestClient. The owner decided to stay on `httpx` for now.

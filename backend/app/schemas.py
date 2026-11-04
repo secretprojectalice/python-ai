@@ -120,3 +120,59 @@ class QuizFeedback(ApiModel):
     correct: bool
     explanation: str
     correct_option_ids: list[str]
+
+
+# ---------- Exercises & runs ----------
+class WorkspaceFile(ApiModel):
+    path: str = Field(examples=["main.py"])
+    content: str
+
+
+class RunMode(StrEnum):
+    run = "run"  # execute the entrypoint live
+    check = "check"  # run hidden tests
+
+
+class RunStatus(StrEnum):
+    queued = "queued"
+    running = "running"
+    succeeded = "succeeded"
+    failed = "failed"
+    timed_out = "timed_out"
+
+
+class RunCreate(ApiModel):
+    mode: RunMode
+
+
+class RunRef(ApiModel):
+    run_id: str
+
+
+class TestResult(ApiModel):
+    __test__ = False  # not a pytest test class
+
+    name: str
+    passed: bool
+    message: str | None = None
+
+
+class Run(ApiModel):
+    id: str
+    exercise_id: str
+    mode: RunMode
+    status: RunStatus
+    exit_code: int | None
+    stdout: str
+    stderr: str
+    tests: list[TestResult]
+
+
+class RunEvent(ApiModel):
+    """One Server-Sent Event. `type` decides which other fields are set."""
+
+    type: str = Field(examples=["stdout", "stderr", "test", "done"])
+    text: str | None = None
+    result: TestResult | None = None
+    status: RunStatus | None = None
+    exit_code: int | None = None

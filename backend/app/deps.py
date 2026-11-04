@@ -1,12 +1,17 @@
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_session
 from app.key_validation import KeyValidator, validate_key
 from app.models import User
+from app.runs import RunManager, get_run_manager
+from app.sandbox.base import Sandbox
+from app.sandbox.docker import DockerSandbox
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -25,3 +30,12 @@ def get_key_validator() -> KeyValidator:
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 KeyValidatorDep = Annotated[KeyValidator, Depends(get_key_validator)]
+
+
+@lru_cache
+def get_sandbox() -> Sandbox:
+    return DockerSandbox(get_settings().sandbox_image)
+
+
+SandboxDep = Annotated[Sandbox, Depends(get_sandbox)]
+RunManagerDep = Annotated[RunManager, Depends(get_run_manager)]

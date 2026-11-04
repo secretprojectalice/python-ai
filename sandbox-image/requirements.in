@@ -1,0 +1,5 @@
+# Libraries available to learner code. Pinned via: uv pip compile requirements.in -o requirements.txt --python-version 3.12
+anthropic
+pydantic
+httpx
+pytest
