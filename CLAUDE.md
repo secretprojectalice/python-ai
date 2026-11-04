@@ -11,7 +11,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Current status
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
-- [ ] Step 2: backend (sandbox, APIs, LLM proxy)
+- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys (awaiting review) · 2b content and lesson/quiz APIs · 2c sandbox and runs · 2d LLM proxy
 - [ ] Step 3: frontend (onboarding, lesson reader, editor, quiz, trace panel)
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
@@ -30,7 +30,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 
 API contract = FastAPI-generated OpenAPI (from Pydantic models). No hand-written spec, no frontend mocks. The draft spec from commit 04052a8 (`docs/api/openapi.yaml`) can serve as a reference.
 
-Open API points from review 1/6 (profile & keys), to settle in step 2: model as a fixed list via `GET /models`? Budget period (monthly suggested)? Keep `displayName`?
+Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog.py`); the budget is monthly (`monthlyBudgetUsd`, a soft warning); `displayName` is kept. The API uses camelCase on the wire and snake_case in Python (`ApiModel`).
 
 ## Commands
 - Backend (`backend/`): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app tests`
