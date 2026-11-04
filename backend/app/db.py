@@ -20,12 +20,31 @@ def get_engine() -> Engine:
     return create_engine(url, connect_args={"check_same_thread": False})
 
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def migrate(engine: Engine) -> None:
+    """Bring the schema to the latest migration (alembic upgrade head)."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import inspect
+
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        tables = set(inspect(connection).get_table_names())
+        if "users" in tables and "alembic_version" not in tables:
+            # Created by create_all before migrations existed: same schema, just record it.
+            command.stamp(config, "head")
+        else:
+            command.upgrade(config, "head")
+
+
 def init_db() -> None:
-    # MVP: create tables directly. Introduce Alembic once the schema starts evolving.
     from app.models import User  # registers tables
 
     engine = get_engine()
-    Base.metadata.create_all(engine)
+    migrate(engine)
     # MVP has no auth: seed the single implicit user once, at startup.
     with Session(engine) as session:
         if session.scalars(select(User).limit(1)).first() is None:

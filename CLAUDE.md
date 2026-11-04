@@ -12,8 +12,8 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
 - [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
-- [ ] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel (awaiting review)
-- [ ] Step 4: Module 0
+- [x] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel ✅
+- [ ] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command · 4c Module 0 lesson plan (needs approval) · 4d Module 0 content
 - [ ] Step 5: Module 1
 
 ## Key decisions (summary)
@@ -61,7 +61,7 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - Until Module 0 exists, try things with `CONTENT_DIR=tests/fixtures/content` (see README "Try it").
 - Current Anthropic SDKs send the key as `Authorization: Bearer`; older ones send `x-api-key`. The proxy accepts both and forwards `x-api-key`.
 - In tests, a fake streamed httpx response needs an async iterator as `content`; a `bytes` body is pre-read and `aiter_raw()` fails.
-- `create_all` doesn't add columns to existing tables. After a schema change, the local `backend/data/app.db` must be recreated (until Alembic is introduced). Decision: add Alembic before Module 0 (step 4).
+- Schema changes need a migration: change `app/models.py`, then run `uv run alembic revision --autogenerate -m "what changed"` in `backend/` and review the generated file. Startup runs `alembic upgrade head` (`app/db.py: migrate`). `tests/test_migrations.py` fails if models and migrations drift. SQLite batch mode is on (`render_as_batch`).
 - `tests/fixtures/` is excluded from pytest collection and mypy (fixture exercises contain their own hidden tests).
 - `tests/test_docker_sandbox.py` is skipped unless Docker is running and the sandbox image is built. The local engine is Podman (5.8.5); the `docker` CLI talks to it through `/var/run/docker.sock`.
 - Endpoints that start background tasks must be `async def`, so they run on the event loop.
