@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+Learning platform for AI agent development in Python. The source of truth is [docs/product-brief.md](docs/product-brief.md); read it before making scope decisions.
+
+## Working agreement
+- Be clear and concise. Prefer more short iterations over long text.
+- Deliver one small, reviewable step at a time on `main` (no branches). Stop after each step for the owner's review.
+- Commit only when asked. Local git only, no remote or CI yet.
+- Update this file and the brief whenever a decision changes.
+
+## Current status
+- [x] Brainstorm and product brief
+- [x] Step 1: repo skeleton (awaiting review)
+- [ ] Step 2: frontend (onboarding, lesson reader, editor, quiz mock, trace panel)
+- [ ] Step 3: backend (sandbox, APIs, LLM proxy)
+- [ ] Step 4: Module 0
+- [ ] Step 5: Module 1
+
+## Key decisions (summary)
+- MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
+- Stack: FastAPI + SQLite · React/Vite/TS + Tailwind + shadcn/ui + Monaco.
+- Code runs server-side in a per-learner Docker container behind a `Sandbox` interface (hosted sandbox possible later).
+- The learner's Anthropic key is stored encrypted on the server. The sandbox calls the LLM through the platform proxy (`ANTHROPIC_BASE_URL`), which injects the key and records traces and cost.
+- Content: Markdown in `content/`. Exercises have `starter/`, `solution/`, `tests/` and recorded LLM fixtures.
+- Running project: a Research Assistant built up across modules. LangGraph from Module 6.
+- Default model: Haiku 5.5; Sonnet 5.5 for planning and multi-agent.
+
+## Layout
+`backend/` · `frontend/` · `sandbox-image/` · `content/` · `docs/` (API contract: `docs/api/openapi.yaml`)
+
+## Commands
+- Backend (`backend/`): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app tests`
+- Frontend (`frontend/`): `corepack pnpm build | lint | test` (pnpm is not installed globally; use corepack)
+
+## Gotchas
+- TypeScript is pinned to 6.x because typescript-eslint doesn't support TS 7 yet.
+- Starlette shows a deprecation warning recommending `httpx2` for TestClient. Not switched yet, pending the owner's approval.

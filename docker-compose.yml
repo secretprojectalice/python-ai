@@ -1,0 +1,15 @@
+# Stub: wired up in step 3 (backend) and step 2 (frontend dev server).
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes:
+      - ./data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock  # spawns learner sandboxes
+    profiles: ["todo"]
+
+  sandbox-image:
+    build: ./sandbox-image
+    image: platform-sandbox:dev
+    profiles: ["build"]
