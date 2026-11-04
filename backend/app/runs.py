@@ -149,6 +149,13 @@ class RunManager:
             )
             session.commit()
         self.live[run_id] = LiveRun()
+        if mode is RunMode.check and not exercise.has_tests:
+            task = asyncio.create_task(
+                self._fail(run_id, "This exercise has no hidden tests to check.\n")
+            )
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+            return run_id
         spec = build_spec(
             mode, exercise, workspace, get_settings().data_dir / "runs" / run_id, llm_token
         )
@@ -203,6 +210,14 @@ class RunManager:
             RunEvent(type="done", status=status, exit_code=exit_event.code), final=True
         )
         self._prune()
+
+    async def _fail(self, run_id: str, message: str) -> None:
+        live = self.live[run_id]
+        _update(
+            run_id, status=RunStatus.failed.value, stderr=message, finished_at=datetime.now(UTC)
+        )
+        await live.publish(RunEvent(type="stderr", text=message))
+        await live.publish(RunEvent(type="done", status=RunStatus.failed), final=True)
 
     def _prune(self) -> None:
         finished = [rid for rid, live in self.live.items() if live.done]

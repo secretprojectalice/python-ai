@@ -72,6 +72,10 @@ class ExerciseDef(BaseModel):
         return self.dir / "tests"
 
     @property
+    def has_tests(self) -> bool:
+        return self.tests_dir.is_dir()
+
+    @property
     def fixtures_dir(self) -> Path:
         return self.dir / "fixtures"
 

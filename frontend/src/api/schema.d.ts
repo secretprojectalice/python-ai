@@ -375,6 +375,11 @@ export interface components {
             kind: components["schemas"]["ExerciseKind"];
             /** Entrypoint */
             entrypoint: string;
+            /**
+             * Hastests
+             * @description False: only Run is available, there is nothing to Check
+             */
+            hasTests: boolean;
             status: components["schemas"]["ExerciseStatus"];
             /**
              * Attempts

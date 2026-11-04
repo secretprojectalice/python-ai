@@ -65,6 +65,9 @@ class DockerSandbox:
             "-v", f"{spec.workspace.resolve()}:/workspace:{ws_mode}",
         ]  # fmt: skip
         for sandbox_path, host_dir in spec.extra_dirs.items():
+            # Docker silently creates a missing host folder (e.g. inside content/): refuse instead.
+            if not host_dir.is_dir():
+                raise FileNotFoundError(f"Sandbox mount source does not exist: {host_dir}")
             args += ["-v", f"{host_dir.resolve()}:{sandbox_path}:ro"]
         if spec.output_dir is not None:
             args += ["-v", f"{spec.output_dir.resolve()}:/out:rw"]

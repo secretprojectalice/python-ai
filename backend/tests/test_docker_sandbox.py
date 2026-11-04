@@ -114,3 +114,11 @@ def test_cleanup_removes_gateway_and_network() -> None:
         ["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True
     ).stdout.split()
     assert name not in names
+
+
+def test_missing_mount_source_is_refused_not_created(tmp_path: Path) -> None:
+    missing = tmp_path / "does-not-exist"
+    spec = RunSpec(command=["true"], workspace=tmp_path, extra_dirs={"/check/tests": missing})
+    with pytest.raises(FileNotFoundError):
+        _run(spec)
+    assert not missing.exists()

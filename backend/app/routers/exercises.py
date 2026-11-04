@@ -56,6 +56,7 @@ def get_exercise(
         markdown=exercise.markdown,
         kind=ExerciseKind(exercise.kind),
         entrypoint=exercise.entrypoint,
+        has_tests=exercise.has_tests,
         status=state,
         attempts=stats.attempts,
         failed_checks=stats.failed,

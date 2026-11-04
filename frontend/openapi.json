@@ -994,6 +994,11 @@
             "type": "string",
             "title": "Entrypoint"
           },
+          "hasTests": {
+            "type": "boolean",
+            "title": "Hastests",
+            "description": "False: only Run is available, there is nothing to Check"
+          },
           "status": {
             "$ref": "#/components/schemas/ExerciseStatus"
           },
@@ -1039,6 +1044,7 @@
           "markdown",
           "kind",
           "entrypoint",
+          "hasTests",
           "status",
           "attempts",
           "failedChecks",

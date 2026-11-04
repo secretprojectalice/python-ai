@@ -128,3 +128,16 @@ def test_events_replay_from_db_when_not_in_memory(client: TestClient) -> None:
 
 def test_unknown_run_404(client: TestClient) -> None:
     assert client.get("/api/runs/nope").status_code == 404
+
+
+def test_check_without_tests_fails_fast_without_a_container(
+    client: TestClient, sandbox: FakeSandbox
+) -> None:
+    assert client.get("/api/exercises/m1-llm-demo").json()["hasTests"] is False
+    run_id = client.post("/api/exercises/m1-llm-demo/runs", json={"mode": "check"}).json()["runId"]
+    events = _events(client, run_id)
+    assert events == [
+        {"type": "stderr", "text": "This exercise has no hidden tests to check.\n"},
+        {"type": "done", "status": "failed"},
+    ]
+    assert sandbox.specs == []  # nothing was started

@@ -13,7 +13,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Step 1: repo skeleton
 - [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
 - [x] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel ✅
-- [ ] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command · 4c Module 0 lesson plan (needs approval) · 4d Module 0 content
+- [ ] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command ✅ · 4c Module 0 lesson plan (needs approval) · 4d Module 0 content
 - [ ] Step 5: Module 1
 
 ## Key decisions (summary)
@@ -39,11 +39,13 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 
 ## Commands
 - Backend (`backend/`): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app tests`
+- Content check (real containers): `uv run python -m app.content_check [--content-dir DIR]`. Every exercise's tests must fail on `starter/` and pass on `solution/` (project steps are layered on the previous step's solution). Run it after every content change.
 - Sandbox image: `docker build -t platform-sandbox:dev sandbox-image`. Libraries are pinned in `sandbox-image/requirements.txt` via `uv pip compile`.
 - Frontend (`frontend/`): `corepack pnpm dev | build | lint | test` (pnpm is not installed globally; use corepack)
 - API types: `corepack pnpm gen:api` exports the FastAPI contract to `frontend/openapi.json` and generates `src/api/schema.d.ts`. Run it after any backend schema change. Both files are committed.
 
 ## Gotchas
+- `docker run -v` silently **creates** a missing host folder (it once made empty `tests/` folders inside content). `DockerSandbox` now refuses missing mount sources, and a Check on an exercise without tests fails fast (`hasTests`; the UI hides Check).
 - Effects must use braces when calling a function: `useEffect(() => { el.scrollIntoView() })`. Chrome's scroll methods return a Promise; returned from an effect, React later calls it as the cleanup ("destroy is not a function").
 - Every route has `errorElement: <RouteError />` (`src/components/RouteError.tsx`).
 - Monaco 0.57 creates its own web workers; don't set `MonacoEnvironment.getWorker`. Its package `exports` map `monaco-editor/<x>` to `esm/vs/<x>.js`. It's bundled locally (`src/editor/monaco.ts` plus `loader.config`) and lazy-loaded with the `/exercises/:id` route.

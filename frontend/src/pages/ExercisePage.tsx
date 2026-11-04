@@ -135,6 +135,9 @@ function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas
         {ex.kind === "project_step" && <Badge>Research Assistant step</Badge>}
         <Markdown className="text-sm">{ex.markdown}</Markdown>
         <Hints exercise={ex} />
+        {!ex.hasTests && (
+          <p className="text-xs text-muted-foreground">Nothing to check here: run it and explore the output.</p>
+        )}
         <SolutionBox
           exercise={ex}
           onShow={(solutionFiles) => {
@@ -171,9 +174,11 @@ function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas
           <Button variant="ghost" size="sm" onClick={() => void onReset()} disabled={running || reset.isPending}>
             <RotateCcw className="h-3.5 w-3.5" /> Reset
           </Button>
-          <Button variant="outline" size="sm" onClick={() => launch("check")} disabled={running}>
-            <FlaskConical className="h-3.5 w-3.5" /> Check
-          </Button>
+          {ex.hasTests && (
+            <Button variant="outline" size="sm" onClick={() => launch("check")} disabled={running}>
+              <FlaskConical className="h-3.5 w-3.5" /> Check
+            </Button>
+          )}
           <Button size="sm" onClick={() => launch("run")} disabled={running}>
             {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />} Run
           </Button>
@@ -200,7 +205,9 @@ function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas
         <div className="flex h-[38%] shrink-0 flex-col border-t border-border">
           <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2" role="tablist">
             <PanelTab id="output" current={panel} onSelect={setPanel} label="Output" />
-            <PanelTab id="tests" current={panel} onSelect={setPanel} label="Tests" count={run.tests.length} />
+            {ex.hasTests && (
+              <PanelTab id="tests" current={panel} onSelect={setPanel} label="Tests" count={run.tests.length} />
+            )}
             <PanelTab id="trace" current={panel} onSelect={setPanel} label="Trace" count={run.spans.length} />
             <RunStatusBadge run={run} />
           </div>

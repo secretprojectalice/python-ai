@@ -17,7 +17,7 @@ content/
         fixtures/              # recorded LLM responses for deterministic tests
 ```
 
-Content check: tests must pass against `solution/` and fail against `starter/`.
+Content check: tests must pass against `solution/` and fail against `starter/`. Run it with `cd backend && uv run python -m app.content_check`.
 
 ## Conventions
 - Modules sorted by `order`; lessons by filename prefix (`01-`, `02-`, ...).

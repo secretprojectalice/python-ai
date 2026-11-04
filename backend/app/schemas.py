@@ -243,6 +243,7 @@ class Exercise(ApiModel):
     markdown: str
     kind: ExerciseKind
     entrypoint: str
+    has_tests: bool = Field(description="False: only Run is available, there is nothing to Check")
     status: ExerciseStatus
     attempts: int = Field(description="Completed check runs")
     failed_checks: int
