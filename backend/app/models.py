@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import ForeignKey, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.catalog import DEFAULT_MODEL
@@ -39,3 +39,27 @@ class ApiKey(Base):
     updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now)
 
     user: Mapped[User] = relationship(back_populates="api_keys")
+
+
+class LessonProgress(Base):
+    __tablename__ = "lesson_progress"
+    __table_args__ = (UniqueConstraint("user_id", "lesson_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    lesson_id: Mapped[str]
+    completed_at: Mapped[datetime] = mapped_column(default=_now)
+
+
+class QuizAttempt(Base):
+    """Every submitted answer is kept: feeds quiz scores and the progress dashboard."""
+
+    __tablename__ = "quiz_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    quiz_id: Mapped[str]
+    question_id: Mapped[str]
+    selected: Mapped[list[str]] = mapped_column(JSON)
+    correct: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(default=_now)

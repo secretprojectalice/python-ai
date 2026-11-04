@@ -1,0 +1,170 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
+
+from app.content import Course, LessonDef, QuizDef, get_course
+from app.deps import CurrentUser, SessionDep
+from app.models import LessonProgress, QuizAttempt, User
+from app.schemas import (
+    ItemStatus,
+    Lesson,
+    LessonOutline,
+    ModuleSummary,
+    Quiz,
+    QuizAnswer,
+    QuizFeedback,
+    QuizOption,
+    QuizQuestion,
+)
+
+router = APIRouter(tags=["course"])
+CourseDep = Annotated[Course, Depends(get_course)]
+
+
+def _lesson_statuses(user: User, session: SessionDep) -> dict[str, ItemStatus]:
+    """completed = reading marked done; in_progress = quiz started; else not_started."""
+    completed = set(
+        session.scalars(select(LessonProgress.lesson_id).where(LessonProgress.user_id == user.id))
+    )
+    started = set(
+        session.scalars(select(QuizAttempt.quiz_id).where(QuizAttempt.user_id == user.id))
+    )
+    statuses: dict[str, ItemStatus] = {}
+    for lesson_id in completed | started:
+        statuses[lesson_id] = (
+            ItemStatus.completed if lesson_id in completed else ItemStatus.in_progress
+        )
+    return statuses
+
+
+def _rollup(statuses: list[ItemStatus]) -> ItemStatus:
+    if statuses and all(s is ItemStatus.completed for s in statuses):
+        return ItemStatus.completed
+    if any(s is not ItemStatus.not_started for s in statuses):
+        return ItemStatus.in_progress
+    return ItemStatus.not_started
+
+
+def _get_lesson(course: Course, lesson_id: str) -> LessonDef:
+    lesson = course.lesson(lesson_id)
+    if lesson is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Lesson not found.")
+    return lesson
+
+
+def _get_quiz(course: Course, quiz_id: str) -> QuizDef:
+    quiz = course.quiz(quiz_id)
+    if quiz is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Quiz not found.")
+    return quiz
+
+
+@router.get("/modules")
+def list_modules(course: CourseDep, user: CurrentUser, session: SessionDep) -> list[ModuleSummary]:
+    statuses = _lesson_statuses(user, session)
+    result = []
+    for m in course.modules:
+        outlines = [
+            LessonOutline(
+                id=x.id,
+                title=x.title,
+                minutes=x.minutes,
+                status=statuses.get(x.id, ItemStatus.not_started),
+            )
+            for x in m.lessons
+        ]
+        result.append(
+            ModuleSummary(
+                id=m.id,
+                order=m.order,
+                title=m.title,
+                summary=m.summary,
+                optional=m.optional,
+                status=_rollup([o.status for o in outlines]),
+                lessons=outlines,
+            )
+        )
+    return result
+
+
+@router.get("/lessons/{lesson_id}", responses={404: {"description": "Not found"}})
+def get_lesson(lesson_id: str, course: CourseDep, user: CurrentUser, session: SessionDep) -> Lesson:
+    lesson = _get_lesson(course, lesson_id)
+    prev_id, next_id = course.neighbours(lesson_id)
+    return Lesson(
+        id=lesson.id,
+        module_id=lesson.module_id,
+        title=lesson.title,
+        minutes=lesson.minutes,
+        markdown=lesson.markdown,
+        status=_lesson_statuses(user, session).get(lesson.id, ItemStatus.not_started),
+        quiz_id=lesson.quiz.id if lesson.quiz else None,
+        exercise_ids=lesson.exercise_ids,
+        prev_lesson_id=prev_id,
+        next_lesson_id=next_id,
+    )
+
+
+@router.post("/lessons/{lesson_id}/complete", status_code=status.HTTP_204_NO_CONTENT)
+def complete_lesson(
+    lesson_id: str, course: CourseDep, user: CurrentUser, session: SessionDep
+) -> Response:
+    _get_lesson(course, lesson_id)
+    exists = session.scalars(
+        select(LessonProgress).where(
+            LessonProgress.user_id == user.id, LessonProgress.lesson_id == lesson_id
+        )
+    ).first()
+    if exists is None:
+        session.add(LessonProgress(user_id=user.id, lesson_id=lesson_id))
+        session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/quizzes/{quiz_id}", responses={404: {"description": "Not found"}})
+def get_quiz(quiz_id: str, course: CourseDep) -> Quiz:
+    quiz = _get_quiz(course, quiz_id)
+    return Quiz(
+        id=quiz.id,
+        questions=[
+            QuizQuestion(
+                id=q.id,
+                type=q.type,
+                prompt=q.prompt,
+                options=[QuizOption(id=o.id, text=o.text) for o in q.options],
+            )
+            for q in quiz.questions
+        ],
+    )
+
+
+@router.post(
+    "/quizzes/{quiz_id}/answers",
+    responses={404: {"description": "Quiz or question not found"}},
+)
+def answer_quiz(
+    quiz_id: str, answer: QuizAnswer, course: CourseDep, user: CurrentUser, session: SessionDep
+) -> QuizFeedback:
+    question = _get_quiz(course, quiz_id).question(answer.question_id)
+    if question is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not found.")
+    if not set(answer.selected) <= {o.id for o in question.options}:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown option id.")
+    if question.type != "multi" and len(answer.selected) != 1:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Select exactly one option.")
+
+    correct = set(answer.selected) == set(question.correct)
+    session.add(
+        QuizAttempt(
+            user_id=user.id,
+            quiz_id=quiz_id,
+            question_id=question.id,
+            selected=answer.selected,
+            correct=correct,
+        )
+    )
+    session.commit()
+    return QuizFeedback(
+        correct=correct, explanation=question.explanation, correct_option_ids=question.correct
+    )

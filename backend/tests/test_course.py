@@ -1,0 +1,100 @@
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.content import ContentError, load_course
+from tests.conftest import FIXTURE_CONTENT
+
+
+def test_modules_ordered_with_lessons(client: TestClient) -> None:
+    modules = client.get("/api/modules").json()
+    assert [m["id"] for m in modules] == ["m0", "m1"]
+    assert [x["id"] for x in modules[0]["lessons"]] == ["m0-first", "m0-second"]
+    assert modules[0]["optional"] is True
+    assert all(m["status"] == "not_started" for m in modules)
+
+
+def test_lesson_detail_and_navigation(client: TestClient) -> None:
+    lesson = client.get("/api/lessons/m0-second").json()
+    assert lesson["markdown"] == "Second body."
+    assert lesson["quizId"] is None
+    # navigation crosses module boundaries
+    assert (lesson["prevLessonId"], lesson["nextLessonId"]) == ("m0-first", "m1-loop")
+
+    first = client.get("/api/lessons/m0-first").json()
+    assert (first["quizId"], first["exerciseIds"]) == ("m0-first", ["m0-hello"])
+
+
+def test_unknown_lesson_404(client: TestClient) -> None:
+    assert client.get("/api/lessons/nope").status_code == 404
+
+
+def test_complete_lesson_rolls_up_status(client: TestClient) -> None:
+    assert client.post("/api/lessons/m0-first/complete").status_code == 204
+    assert client.post("/api/lessons/m0-first/complete").status_code == 204  # idempotent
+    m0 = client.get("/api/modules").json()[0]
+    assert m0["status"] == "in_progress"
+
+    client.post("/api/lessons/m0-second/complete")
+    assert client.get("/api/modules").json()[0]["status"] == "completed"
+
+
+def test_quiz_hides_answers(client: TestClient) -> None:
+    quiz = client.get("/api/quizzes/m0-first").json()
+    assert len(quiz["questions"]) == 2
+    assert "correct" not in quiz["questions"][0]
+    assert "explanation" not in quiz["questions"][0]
+
+
+def test_quiz_feedback_and_lesson_in_progress(client: TestClient) -> None:
+    wrong = client.post(
+        "/api/quizzes/m0-first/answers", json={"questionId": "q1", "selected": ["a"]}
+    )
+    assert wrong.json() == {
+        "correct": False,
+        "explanation": "Basic arithmetic.",
+        "correctOptionIds": ["b"],
+    }
+    multi = client.post(
+        "/api/quizzes/m0-first/answers", json={"questionId": "q2", "selected": ["b", "a"]}
+    )
+    assert multi.json()["correct"] is True
+    assert client.get("/api/lessons/m0-first").json()["status"] == "in_progress"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"questionId": "q1", "selected": ["z"]},  # unknown option
+        {"questionId": "q1", "selected": ["a", "b"]},  # several options on single choice
+    ],
+)
+def test_quiz_rejects_invalid_answers(client: TestClient, payload: dict[str, object]) -> None:
+    assert client.post("/api/quizzes/m0-first/answers", json=payload).status_code == 422
+
+
+def test_unknown_question_404(client: TestClient) -> None:
+    response = client.post(
+        "/api/quizzes/m0-first/answers", json={"questionId": "x", "selected": ["a"]}
+    )
+    assert response.status_code == 404
+
+
+def test_loader_rejects_bad_quiz(tmp_path: Path) -> None:
+    module = tmp_path / "00-bad"
+    (module / "lessons").mkdir(parents=True)
+    (module / "quizzes").mkdir()
+    (module / "module.md").write_text("---\nid: b\norder: 0\ntitle: B\nsummary: s\n---\n")
+    (module / "lessons" / "01-l.md").write_text("---\nid: b-l\ntitle: L\nminutes: 5\n---\nx")
+    (module / "quizzes" / "01-l.yaml").write_text(
+        "questions:\n  - {id: q, type: single, prompt: p, explanation: e,"
+        " options: [{id: a, text: A}], correct: [z]}\n"
+    )
+    with pytest.raises(ContentError, match="correct"):
+        load_course(tmp_path)
+
+
+def test_real_content_dir_loads() -> None:
+    """The repo's content/ must always be valid."""
+    load_course(FIXTURE_CONTENT.parents[3] / "content")

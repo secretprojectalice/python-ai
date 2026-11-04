@@ -52,3 +52,71 @@ class ProfileUpdate(ApiModel):
     onboarding_completed: bool | None = None
     model: str | None = None
     monthly_budget_usd: float | None = Field(default=None, ge=0)
+
+
+# ---------- Course ----------
+class ItemStatus(StrEnum):
+    not_started = "not_started"
+    in_progress = "in_progress"
+    completed = "completed"
+
+
+class LessonOutline(ApiModel):
+    id: str
+    title: str
+    minutes: int
+    status: ItemStatus
+
+
+class ModuleSummary(ApiModel):
+    id: str
+    order: int
+    title: str
+    summary: str
+    optional: bool
+    status: ItemStatus
+    lessons: list[LessonOutline]
+
+
+class Lesson(ApiModel):
+    id: str
+    module_id: str
+    title: str
+    minutes: int
+    markdown: str
+    status: ItemStatus
+    quiz_id: str | None
+    exercise_ids: list[str]
+    prev_lesson_id: str | None
+    next_lesson_id: str | None
+
+
+# ---------- Quizzes ----------
+class QuizOption(ApiModel):
+    id: str
+    text: str
+
+
+class QuizQuestion(ApiModel):
+    id: str
+    type: str = Field(examples=["single", "multi", "predict_output"])
+    prompt: str = Field(description="Markdown; may contain a code block")
+    options: list[QuizOption]
+
+
+class Quiz(ApiModel):
+    """Public view: correct answers are never included."""
+
+    id: str
+    questions: list[QuizQuestion]
+
+
+class QuizAnswer(ApiModel):
+    question_id: str
+    selected: list[str] = Field(min_length=1, description="Option ids")
+
+
+class QuizFeedback(ApiModel):
+    correct: bool
+    explanation: str
+    correct_option_ids: list[str]

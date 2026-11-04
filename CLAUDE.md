@@ -11,7 +11,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Current status
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
-- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys (awaiting review) · 2b content and lesson/quiz APIs · 2c sandbox and runs · 2d LLM proxy
+- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs (awaiting review) · 2c sandbox and runs · 2d LLM proxy
 - [ ] Step 3: frontend (onboarding, lesson reader, editor, quiz, trace panel)
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
