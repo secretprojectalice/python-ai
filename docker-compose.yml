@@ -1,4 +1,4 @@
-# Stub: wired up in step 3 (backend) and step 2 (frontend dev server).
+# Stub: wired up in step 2 (backend) and step 3 (frontend dev server).
 services:
   backend:
     build: ./backend
