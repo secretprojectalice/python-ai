@@ -46,6 +46,9 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - API types: `corepack pnpm gen:api` exports the FastAPI contract to `frontend/openapi.json` and generates `src/api/schema.d.ts`. Run it after any backend schema change. Both files are committed.
 
 ## Gotchas
+- Components that copy query data into local state at mount (Quiz, the exercise Workspace) see whatever is cached at that moment. Either keep the cache current (`setQueryData` on mutation success, as in `useAnswerQuiz`; `removeQueries` after bulk changes, as in `useResetProgress`) or wait for this visit's fetch (`isFetchedAfterMount`, as in `ExercisePage`).
+- Monaco must stay uncontrolled: `defaultValue` plus `onChange`. Passing `value` back on each keystroke makes the cursor jump to the end. Models are per path, so paths carry a per-visit prefix, and that visit's models are disposed on leave.
+- `saveFiles` calls are serialised, and `useFiles` waits for them, so a quick leave-and-return never reads files older than the last save.
 - `docker run -v` silently **creates** a missing host folder (it once made empty `tests/` folders inside content). `DockerSandbox` now refuses missing mount sources, and a Check on an exercise without tests fails fast (`hasTests`; the UI hides Check).
 - Effects must use braces when calling a function: `useEffect(() => { el.scrollIntoView() })`. Chrome's scroll methods return a Promise; returned from an effect, React later calls it as the cleanup ("destroy is not a function").
 - Every route has `errorElement: <RouteError />` (`src/components/RouteError.tsx`).

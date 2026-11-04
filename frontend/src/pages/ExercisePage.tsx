@@ -24,22 +24,53 @@ export function ExercisePage() {
   const { exerciseId = "" } = useParams();
   const exercise = useExercise(exerciseId);
   const filesQuery = useFiles(exerciseId);
+  const resetWorkspace = useResetWorkspace(exerciseId);
+  const [version, setVersion] = useState(0);
+
+  async function reset() {
+    await resetWorkspace.mutateAsync();
+    await filesQuery.refetch();
+    setVersion((v) => v + 1); // start the editor over from the fresh files
+  }
 
   if (exercise.isError) return <p className="p-8 text-muted-foreground">Exercise not found.</p>;
-  if (!exercise.data || !filesQuery.data)
+  // Wait for this visit's fetch: cached files from an earlier visit may be out of date.
+  if (!exercise.data || !filesQuery.data || !filesQuery.isFetchedAfterMount)
     return (
       <Centered>
         <Loader2 className="h-5 w-5 animate-spin" />
       </Centered>
     );
-  // Remount when files are (re)loaded, e.g. after Reset: the workspace starts from them.
-  return <Workspace key={filesQuery.dataUpdatedAt} exercise={exercise.data} initialFiles={filesQuery.data} />;
+  return (
+    <Workspace
+      key={`${exerciseId}:${version}`}
+      exercise={exercise.data}
+      initialFiles={filesQuery.data}
+      onReset={reset}
+    />
+  );
 }
 
-function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas["WorkspaceFile"][] }) {
+function Workspace(props: {
+  exercise: Schemas["Exercise"];
+  initialFiles: Schemas["WorkspaceFile"][];
+  onReset: () => Promise<void>;
+}) {
   const { exercise: ex, initialFiles } = props;
   const exerciseId = ex.id;
-  const reset = useResetWorkspace(exerciseId);
+  const [resetting, setResetting] = useState(false);
+  // Monaco keeps one text model per path. A per-visit prefix gives each visit fresh models
+  // (loaded from the server), and lets us dispose this visit's models when leaving.
+  const [visit] = useState(() => Math.random().toString(36).slice(2));
+  const monacoRef = useRef<typeof import("monaco-editor") | null>(null);
+  useEffect(
+    () => () => {
+      const monaco = monacoRef.current;
+      // After the editor itself is torn down: then the models are no longer in use.
+      setTimeout(() => monaco?.editor.getModels().forEach((m) => m.uri.path.includes(visit) && m.dispose()));
+    },
+    [visit],
+  );
 
   // The editor owns the files once loaded; changes are pushed with a debounced save.
   const [files, setFiles] = useState<Record<string, string>>(() =>
@@ -107,8 +138,14 @@ function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas
 
   async function onReset() {
     if (!window.confirm("Reset your code to the starting point? Your changes to this exercise are lost.")) return;
+    if (timer.current) clearTimeout(timer.current);
     dirty.current.clear();
-    await reset.mutateAsync();
+    setResetting(true);
+    try {
+      await props.onReset(); // remounts this workspace with the starter files
+    } finally {
+      setResetting(false);
+    }
   }
 
   const running = run.phase === "starting" || run.phase === "running";
@@ -171,7 +208,7 @@ function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas
             </Button>
           </div>
           <SaveIndicator state={saveState} />
-          <Button variant="ghost" size="sm" onClick={() => void onReset()} disabled={running || reset.isPending}>
+          <Button variant="ghost" size="sm" onClick={() => void onReset()} disabled={running || resetting}>
             <RotateCcw className="h-3.5 w-3.5" /> Reset
           </Button>
           {ex.hasTests && (
@@ -185,11 +222,16 @@ function Workspace(props: { exercise: Schemas["Exercise"]; initialFiles: Schemas
         </div>
 
         <div className="min-h-0 flex-1">
+          {/* Uncontrolled: Monaco owns the text (defaultValue seeds each file's model once).
+              Feeding `value` back on every keystroke made the cursor jump to the end. */}
           <Editor
-            path={active ?? undefined}
+            path={active ? `${visit}/${active}` : undefined}
             language={languageOf(active)}
-            value={activeContent}
+            defaultValue={activeContent}
             theme={dark ? "vs-dark" : "light"}
+            onMount={(_editor, monaco) => {
+              monacoRef.current = monaco;
+            }}
             onChange={(value) => active && !isSolutionTab && edit(active, value ?? "")}
             options={{
               readOnly: isSolutionTab,

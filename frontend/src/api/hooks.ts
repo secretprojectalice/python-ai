@@ -102,12 +102,28 @@ export function useCompleteLesson() {
 }
 
 export function useAnswerQuiz(quizId: string) {
+  const queryClient = useQueryClient();
   const refresh = useRefreshProgress();
   return useMutation({
     mutationFn: async (body: Schemas["QuizAnswer"]) =>
       unwrap(await api.POST("/api/quizzes/{quiz_id}/answers", { params: { path: { quiz_id: quizId } }, body })),
-    onSuccess: refresh,
+    onSuccess: (feedback, body) => {
+      // Keep the cached quiz in step with the server, so returning to the lesson shows the
+      // answer immediately (the Quiz component initialises from the first data it sees).
+      queryClient.setQueryData<Schemas["Quiz"]>(["quiz", quizId], (quiz) => quiz && withAnswer(quiz, body, feedback));
+      refresh();
+    },
   });
+}
+
+/** Same rule as the server: a correct answer is final, otherwise the latest one counts. */
+export function withAnswer(quiz: Schemas["Quiz"], body: Schemas["QuizAnswer"], feedback: Schemas["QuizFeedback"]) {
+  return {
+    ...quiz,
+    questions: quiz.questions.map((q) =>
+      q.id !== body.questionId || q.lastAnswer?.correct ? q : { ...q, lastAnswer: { ...feedback, selected: body.selected } },
+    ),
+  };
 }
 
 // ---------- Developer tools (backend: DEBUG_TOOLS) ----------
@@ -125,23 +141,42 @@ export function useResetProgress() {
   return useMutation({
     mutationFn: async (body: Schemas["ResetProgress"]) =>
       unwrap(await api.POST("/api/debug/reset-progress", { body })),
-    onSuccess: () => queryClient.invalidateQueries(), // everything may have changed
+    onSuccess: () => {
+      // Drop (not just invalidate) data that pages copy into local state when they mount:
+      // a stale cached quiz would otherwise show the old answers until a reload.
+      queryClient.removeQueries({ queryKey: ["quiz"] });
+      queryClient.removeQueries({ queryKey: ["files"] });
+      return queryClient.invalidateQueries(); // everything else may have changed too
+    },
   });
 }
 
 // ---------- Exercises ----------
 const exerciseParams = (exerciseId: string) => ({ params: { path: { exercise_id: exerciseId } } });
 
+// Saves run one after another; loading files waits for them, so leaving the editor and
+// coming straight back can never read files older than the last save.
+let pendingSaves: Promise<unknown> = Promise.resolve();
+
+export function saveFiles(exerciseId: string, files: Schemas["WorkspaceFile"][]): Promise<void> {
+  const save = pendingSaves.then(async () => {
+    unwrap(await api.PUT("/api/exercises/{exercise_id}/files", { ...exerciseParams(exerciseId), body: files }));
+  });
+  pendingSaves = save.catch(() => undefined);
+  return save;
+}
+
 export function useFiles(exerciseId: string) {
   return useQuery({
     queryKey: ["files", exerciseId],
-    queryFn: async () => unwrap(await api.GET("/api/exercises/{exercise_id}/files", exerciseParams(exerciseId))),
-    staleTime: Infinity, // the editor owns the files once loaded
+    queryFn: async () => {
+      await pendingSaves;
+      return unwrap(await api.GET("/api/exercises/{exercise_id}/files", exerciseParams(exerciseId)));
+    },
+    // Always load fresh files when the editor opens; the page waits for this fetch.
+    refetchOnMount: "always",
+    staleTime: Infinity, // ...but never refetch while editing (that would replace the editor's text)
   });
-}
-
-export async function saveFiles(exerciseId: string, files: Schemas["WorkspaceFile"][]) {
-  unwrap(await api.PUT("/api/exercises/{exercise_id}/files", { ...exerciseParams(exerciseId), body: files }));
 }
 
 export function useUnlockHint(exerciseId: string) {
