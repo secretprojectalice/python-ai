@@ -785,9 +785,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Server-Sent Events; each `data:` line is one RunEvent as JSON",
             "content": {
-              "text/event-stream": {}
+              "text/event-stream": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEvent"
+                }
+              }
             }
           },
           "404": {
@@ -1437,6 +1442,40 @@
         ],
         "title": "QuizAnswer"
       },
+      "QuizAnswered": {
+        "properties": {
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "correctOptionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Correctoptionids"
+          },
+          "selected": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "correct",
+          "explanation",
+          "correctOptionIds",
+          "selected"
+        ],
+        "title": "QuizAnswered"
+      },
       "QuizFeedback": {
         "properties": {
           "correct": {
@@ -1507,6 +1546,17 @@
             },
             "type": "array",
             "title": "Options"
+          },
+          "lastAnswer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuizAnswered"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The learner's earlier answer: a correct one if any, else the latest. Null when unanswered (then nothing about the solution is revealed)."
           }
         },
         "type": "object",
@@ -1670,6 +1720,80 @@
           "mode"
         ],
         "title": "RunCreate"
+      },
+      "RunEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "examples": [
+              "stdout",
+              "stderr",
+              "test",
+              "trace",
+              "warning",
+              "done"
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "span": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraceSpan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exitCode": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exitcode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "RunEvent",
+        "description": "One Server-Sent Event. `type` decides which other fields are set."
       },
       "RunMode": {
         "type": "string",

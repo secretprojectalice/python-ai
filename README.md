@@ -29,7 +29,7 @@ Start the backend with the demo course from the test fixtures:
 ```bash
 cd backend && CONTENT_DIR=tests/fixtures/content uv run uvicorn app.main:app --reload
 ```
-Then start the frontend (`cd frontend && corepack pnpm dev`) and open http://localhost:5173: onboarding, then lessons and quizzes from the demo course. Exercises open in the editor from step 3b; until then, run them through the API docs at http://localhost:8000/docs or with curl:
+Then start the frontend (`cd frontend && corepack pnpm dev`) and open http://localhost:5173: onboarding, then lessons, quizzes and exercises from the demo course. Try **Module 1 → The loop → Say hello to Claude → Run** for a real Haiku call with its trace. Everything also works through the API docs at http://localhost:8000/docs or with curl:
 ```bash
 # 1. Save your Anthropic key (checked with a free call, stored encrypted)
 curl -X PUT localhost:8000/api/profile/keys/anthropic -H 'content-type: application/json' -d '{"key":"sk-ant-..."}'

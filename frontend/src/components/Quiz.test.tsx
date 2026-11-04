@@ -64,6 +64,8 @@ describe("Quiz", () => {
     expect(onAnswer).toHaveBeenCalledWith("q2", ["a", "b"]);
     expect(await screen.findByText("Correct")).toBeInTheDocument();
     expect(screen.getByText("1 of 2 correct")).toBeInTheDocument();
+    // A correct answer is final: no retry offered.
+    expect(screen.queryByRole("button", { name: /Try again/ })).not.toBeInTheDocument();
   });
 
   it("lets the learner retry", async () => {
@@ -79,5 +81,30 @@ describe("Quiz", () => {
 
     expect(screen.queryByText("Not quite")).not.toBeInTheDocument();
     expect(screen.getByLabelText("3")).not.toBeChecked();
+  });
+
+  it("restores previous answers: correct ones are final, wrong ones can be retried", () => {
+    const answered: Schemas["Quiz"] = {
+      ...quiz,
+      questions: [
+        {
+          ...quiz.questions[0],
+          lastAnswer: { selected: ["b"], correct: true, explanation: "Basic arithmetic.", correctOptionIds: ["b"] },
+        },
+        {
+          ...quiz.questions[1],
+          lastAnswer: { selected: ["c"], correct: false, explanation: "No.", correctOptionIds: ["a", "b"] },
+        },
+      ],
+    };
+    render(<Quiz quiz={answered} onAnswer={vi.fn()} />);
+
+    expect(screen.getByText("1 of 2 correct")).toBeInTheDocument();
+    expect(screen.getByLabelText("4")).toBeChecked();
+    expect(screen.getByLabelText("spawn")).toBeChecked();
+    expect(screen.getByText("Correct")).toBeInTheDocument();
+    expect(screen.getByText("Not quite")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check answer" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Try again/ })).toHaveLength(1); // only the wrong one
   });
 });

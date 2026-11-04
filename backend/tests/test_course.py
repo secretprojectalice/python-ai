@@ -98,3 +98,33 @@ def test_loader_rejects_bad_quiz(tmp_path: Path) -> None:
 def test_real_content_dir_loads() -> None:
     """The repo's content/ must always be valid."""
     load_course(FIXTURE_CONTENT.parents[3] / "content")
+
+
+def _questions(client: TestClient) -> dict[str, dict[str, object]]:
+    return {q["id"]: q for q in client.get("/api/quizzes/m0-first").json()["questions"]}
+
+
+def test_quiz_restores_previous_answers(client: TestClient) -> None:
+    assert all(q["lastAnswer"] is None for q in _questions(client).values())
+
+    answer = "/api/quizzes/m0-first/answers"
+    client.post(answer, json={"questionId": "q1", "selected": ["a"]})  # wrong
+    client.post(answer, json={"questionId": "q1", "selected": ["b"]})  # correct
+    client.post(answer, json={"questionId": "q1", "selected": ["a"]})  # wrong again (API only)
+    client.post(answer, json={"questionId": "q2", "selected": ["a"]})  # wrong
+
+    questions = _questions(client)
+    assert questions["q1"]["lastAnswer"] == {
+        "correct": True,  # a correct answer is final
+        "explanation": "Basic arithmetic.",
+        "correctOptionIds": ["b"],
+        "selected": ["b"],
+    }
+    assert questions["q2"]["lastAnswer"]["correct"] is False  # type: ignore[index]
+    assert questions["q2"]["lastAnswer"]["selected"] == ["a"]  # type: ignore[index]
+
+
+def test_debug_reset_clears_quiz_answers(client: TestClient) -> None:
+    client.post("/api/quizzes/m0-first/answers", json={"questionId": "q1", "selected": ["b"]})
+    client.post("/api/debug/reset-progress", json={"scope": "lesson", "id": "m0-first"})
+    assert _questions(client)["q1"]["lastAnswer"] is None

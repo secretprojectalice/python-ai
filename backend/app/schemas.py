@@ -104,6 +104,11 @@ class QuizQuestion(ApiModel):
     type: str = Field(examples=["single", "multi", "predict_output"])
     prompt: str = Field(description="Markdown; may contain a code block")
     options: list[QuizOption]
+    last_answer: "QuizAnswered | None" = Field(
+        default=None,
+        description="The learner's earlier answer: a correct one if any, else the latest. "
+        "Null when unanswered (then nothing about the solution is revealed).",
+    )
 
 
 class Quiz(ApiModel):
@@ -122,6 +127,10 @@ class QuizFeedback(ApiModel):
     correct: bool
     explanation: str
     correct_option_ids: list[str]
+
+
+class QuizAnswered(QuizFeedback):
+    selected: list[str]
 
 
 # ---------- Exercises & runs ----------
@@ -248,3 +257,6 @@ class Exercise(ApiModel):
 
 class SolutionRequest(ApiModel):
     give_up: bool = Field(default=False, description="Reveal even though it is still locked")
+
+
+QuizQuestion.model_rebuild()

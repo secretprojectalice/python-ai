@@ -17,7 +17,12 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export function Quiz({ quiz, onAnswer }: { quiz: Schemas["Quiz"]; onAnswer: AnswerFn }) {
-  const [correct, setCorrect] = useState<Record<string, boolean>>({});
+  // Previously answered questions come back from the server with the learner's answer.
+  const [correct, setCorrect] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      quiz.questions.filter((q) => q.lastAnswer).map((q) => [q.id, q.lastAnswer!.correct]),
+    ),
+  );
   const total = quiz.questions.length;
   const score = Object.values(correct).filter(Boolean).length;
 
@@ -52,8 +57,8 @@ function QuestionCard(props: {
 }) {
   const { number, question, onAnswer, onResult } = props;
   const multi = question.type === "multi";
-  const [selected, setSelected] = useState<string[]>([]);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [selected, setSelected] = useState<string[]>(question.lastAnswer?.selected ?? []);
+  const [feedback, setFeedback] = useState<Feedback | null>(question.lastAnswer ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -124,9 +129,11 @@ function QuestionCard(props: {
             {feedback.correct ? "Correct" : "Not quite"}
           </p>
           <Markdown className="text-sm text-muted-foreground">{feedback.explanation}</Markdown>
-          <Button variant="outline" size="sm" onClick={retry}>
-            <RotateCcw className="h-3.5 w-3.5" /> Try again
-          </Button>
+          {!feedback.correct && (
+            <Button variant="outline" size="sm" onClick={retry}>
+              <RotateCcw className="h-3.5 w-3.5" /> Try again
+            </Button>
+          )}
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-3">

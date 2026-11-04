@@ -128,3 +128,51 @@ export function useResetProgress() {
     onSuccess: () => queryClient.invalidateQueries(), // everything may have changed
   });
 }
+
+// ---------- Exercises ----------
+const exerciseParams = (exerciseId: string) => ({ params: { path: { exercise_id: exerciseId } } });
+
+export function useFiles(exerciseId: string) {
+  return useQuery({
+    queryKey: ["files", exerciseId],
+    queryFn: async () => unwrap(await api.GET("/api/exercises/{exercise_id}/files", exerciseParams(exerciseId))),
+    staleTime: Infinity, // the editor owns the files once loaded
+  });
+}
+
+export async function saveFiles(exerciseId: string, files: Schemas["WorkspaceFile"][]) {
+  unwrap(await api.PUT("/api/exercises/{exercise_id}/files", { ...exerciseParams(exerciseId), body: files }));
+}
+
+export function useUnlockHint(exerciseId: string) {
+  const refresh = useRefreshProgress();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/exercises/{exercise_id}/hints", exerciseParams(exerciseId))),
+    onSuccess: refresh,
+  });
+}
+
+export function useRevealSolution(exerciseId: string) {
+  const refresh = useRefreshProgress();
+  return useMutation({
+    mutationFn: async (giveUp: boolean) =>
+      unwrap(
+        await api.POST("/api/exercises/{exercise_id}/solution", { ...exerciseParams(exerciseId), body: { giveUp } }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useResetWorkspace(exerciseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/exercises/{exercise_id}/reset", exerciseParams(exerciseId))),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["files", exerciseId] }),
+  });
+}
+
+export async function startRun(exerciseId: string, mode: Schemas["RunMode"]) {
+  return unwrap(await api.POST("/api/exercises/{exercise_id}/runs", { ...exerciseParams(exerciseId), body: { mode } }));
+}
+
+export { useRefreshProgress };

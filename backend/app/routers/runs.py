@@ -53,7 +53,14 @@ def _replay(run: Run) -> list[RunEvent]:
 
 @router.get(
     "/{run_id}/events",
-    responses={**NOT_FOUND, 200: {"content": {"text/event-stream": {}}}},
+    responses={
+        **NOT_FOUND,
+        200: {
+            "model": RunEvent,  # documents the event shape in the API contract
+            "description": "Server-Sent Events; each `data:` line is one RunEvent as JSON",
+            "content": {"text/event-stream": {}},
+        },
+    },
     response_class=StreamingResponse,
 )
 def run_events(

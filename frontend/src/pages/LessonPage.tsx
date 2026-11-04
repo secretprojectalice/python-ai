@@ -7,7 +7,7 @@ import { StatusIcon } from "@/components/StatusIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { outlineButtonClass } from "@/pages/shared";
+import { buttonClass, outlineButtonClass } from "@/pages/shared";
 
 export function LessonPage() {
   const { lessonId = "" } = useParams();
@@ -92,9 +92,9 @@ function ExerciseCard({ exerciseId }: { exerciseId: string }) {
         </p>
       </div>
       <StatusIcon status={e.status} />
-      <Button size="sm" disabled title="The editor arrives in the next step (3b)">
+      <Link to={`/exercises/${e.id}`} className={buttonClass + " h-8 px-3 text-xs"}>
         Open in editor
-      </Button>
+      </Link>
     </Card>
   );
 }

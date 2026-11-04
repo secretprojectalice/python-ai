@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 
-from app.content import Course, LessonDef, QuizDef, get_course
+from app.content import Course, LessonDef, QuizDef, QuizQuestionDef, get_course
 from app.deps import CurrentUser, SessionDep
 from app.models import LessonProgress, QuizAttempt, Run, User
 from app.schemas import (
@@ -13,6 +13,7 @@ from app.schemas import (
     ModuleSummary,
     Quiz,
     QuizAnswer,
+    QuizAnswered,
     QuizFeedback,
     QuizOption,
     QuizQuestion,
@@ -129,8 +130,31 @@ def complete_lesson(
 
 
 @router.get("/quizzes/{quiz_id}", responses={404: {"description": "Not found"}})
-def get_quiz(quiz_id: str, course: CourseDep) -> Quiz:
+def get_quiz(quiz_id: str, course: CourseDep, user: CurrentUser, session: SessionDep) -> Quiz:
     quiz = _get_quiz(course, quiz_id)
+    attempts = session.scalars(
+        select(QuizAttempt)
+        .where(QuizAttempt.user_id == user.id, QuizAttempt.quiz_id == quiz_id)
+        .order_by(QuizAttempt.id)
+    ).all()
+    # Per question: a correct attempt wins (it's final in the UI), otherwise the latest one.
+    last: dict[str, QuizAttempt] = {}
+    for attempt in attempts:
+        current = last.get(attempt.question_id)
+        if current is None or not current.correct:
+            last[attempt.question_id] = attempt
+
+    def answered(q: QuizQuestionDef) -> QuizAnswered | None:
+        attempt = last.get(q.id)
+        if attempt is None:
+            return None
+        return QuizAnswered(
+            selected=attempt.selected,
+            correct=attempt.correct,
+            explanation=q.explanation,
+            correct_option_ids=q.correct,
+        )
+
     return Quiz(
         id=quiz.id,
         questions=[
@@ -139,6 +163,7 @@ def get_quiz(quiz_id: str, course: CourseDep) -> Quiz:
                 type=q.type,
                 prompt=q.prompt,
                 options=[QuizOption(id=o.id, text=o.text) for o in q.options],
+                last_answer=answered(q),
             )
             for q in quiz.questions
         ],

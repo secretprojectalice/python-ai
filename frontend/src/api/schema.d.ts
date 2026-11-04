@@ -539,6 +539,17 @@ export interface components {
              */
             selected: string[];
         };
+        /** QuizAnswered */
+        QuizAnswered: {
+            /** Correct */
+            correct: boolean;
+            /** Explanation */
+            explanation: string;
+            /** Correctoptionids */
+            correctOptionIds: string[];
+            /** Selected */
+            selected: string[];
+        };
         /** QuizFeedback */
         QuizFeedback: {
             /** Correct */
@@ -573,6 +584,8 @@ export interface components {
             prompt: string;
             /** Options */
             options: components["schemas"]["QuizOption"][];
+            /** @description The learner's earlier answer: a correct one if any, else the latest. Null when unanswered (then nothing about the solution is revealed). */
+            lastAnswer?: components["schemas"]["QuizAnswered"] | null;
         };
         /** ResetProfile */
         ResetProfile: {
@@ -638,6 +651,29 @@ export interface components {
         /** RunCreate */
         RunCreate: {
             mode: components["schemas"]["RunMode"];
+        };
+        /**
+         * RunEvent
+         * @description One Server-Sent Event. `type` decides which other fields are set.
+         */
+        RunEvent: {
+            /**
+             * Type
+             * @example stdout
+             * @example stderr
+             * @example test
+             * @example trace
+             * @example warning
+             * @example done
+             */
+            type: string;
+            /** Text */
+            text?: string | null;
+            result?: components["schemas"]["TestResult"] | null;
+            span?: components["schemas"]["TraceSpan"] | null;
+            status?: components["schemas"]["RunStatus"] | null;
+            /** Exitcode */
+            exitCode?: number | null;
         };
         /**
          * RunMode
@@ -1429,13 +1465,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description Server-Sent Events; each `data:` line is one RunEvent as JSON */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "text/event-stream": unknown;
+                    "application/json": components["schemas"]["RunEvent"];
                 };
             };
             /** @description Run not found */

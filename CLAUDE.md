@@ -12,7 +12,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
 - [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
-- [ ] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools (awaiting review) · 3b editor, runs, trace panel
+- [ ] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel (awaiting review)
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
 
@@ -44,6 +44,12 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - API types: `corepack pnpm gen:api` exports the FastAPI contract to `frontend/openapi.json` and generates `src/api/schema.d.ts`. Run it after any backend schema change. Both files are committed.
 
 ## Gotchas
+- Effects must use braces when calling a function: `useEffect(() => { el.scrollIntoView() })`. Chrome's scroll methods return a Promise; returned from an effect, React later calls it as the cleanup ("destroy is not a function").
+- Every route has `errorElement: <RouteError />` (`src/components/RouteError.tsx`).
+- Monaco 0.57 creates its own web workers; don't set `MonacoEnvironment.getWorker`. Its package `exports` map `monaco-editor/<x>` to `esm/vs/<x>.js`. It's bundled locally (`src/editor/monaco.ts` plus `loader.config`) and lazy-loaded with the `/exercises/:id` route.
+- The exercise page keeps the editor state in `Workspace`, keyed by the files query's `dataUpdatedAt`, so Reset remounts it from fresh files (no setState in effects).
+- `EventSource` must be closed on the `done` event; otherwise it reconnects and the server replays the whole run. On `open`, the run state resets, because the server replays from the start.
+- The Vite proxy target can be overridden with `API_TARGET=http://127.0.0.1:<port>`, e.g. for isolated smoke tests next to running dev servers.
 - After a mutation whose response is the new state (e.g. `PATCH /profile`), write it into the query cache with `setQueryData` before navigating. Invalidation alone leaves stale data for one render, which caused the "onboarding twice" bug. Fake APIs in tests should answer with a small delay, or they hide this class of bug.
 - Developer tools: `/api/debug/reset-profile` and `/api/debug/reset-progress` (scope all, module or lesson), gated by `DEBUG_TOOLS` (default **true**, so **turn it off before any shared or cloud deploy**). The UI card on the profile page renders only in `pnpm dev` (`import.meta.env.DEV`). Resetting progress also deletes those runs' LLM traces, so the month-spend estimate drops too.
 - Frontend stack: React 19, react-router **v8** (v7-style API: `createBrowserRouter`), TanStack Query, `openapi-fetch`, Tailwind v4 with hand-written shadcn-style components in `src/components/ui`. The theme tokens are CSS variables in `src/index.css` (`.dark` class).
