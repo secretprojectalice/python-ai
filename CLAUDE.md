@@ -6,6 +6,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - Be clear and concise. Prefer more short iterations over long text.
 - Deliver one small, reviewable step at a time on `main` (no branches). Stop after each step for the owner's review.
 - Commit only when asked. Local git only, no remote or CI yet.
+- Gate commits on real exit codes: never `pytest ... | tail && git commit` (the pipe hides failures; this once let a failing commit through).
 - Update this file and the brief whenever a decision changes.
 
 ## Current status
