@@ -11,7 +11,7 @@ from app.content import get_course
 from app.db import init_db
 from app.deps import get_sandbox
 from app.llm.proxy import proxy_app
-from app.routers import course, exercises, profile, runs
+from app.routers import course, debug, exercises, profile, runs
 
 log = logging.getLogger("academy")
 
@@ -61,6 +61,7 @@ app.include_router(profile.router, prefix="/api")
 app.include_router(course.router, prefix="/api")
 app.include_router(exercises.router, prefix="/api")
 app.include_router(runs.router, prefix="/api")
+app.include_router(debug.router, prefix="/api")
 
 
 @app.get("/api/health")

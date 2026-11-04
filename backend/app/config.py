@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     # Sandbox networking: internal network (no internet) + a gateway relaying to the proxy.
     sandbox_network: str = "academy-sandbox"
     sandbox_host_alias: str = "host.containers.internal"  # Docker Desktop: host.docker.internal
+    # Developer tools (/api/debug: reset profile/progress). Turn off before any shared deploy.
+    debug_tools: bool = True
 
     @property
     def gateway_name(self) -> str:

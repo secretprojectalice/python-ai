@@ -9,12 +9,11 @@ __pycache__/
 # Node
 node_modules/
 dist/
-
+*.tsbuildinfo
 # Env & data
 .env
 *.db
 data/
-
 # OS / IDE
 .DS_Store
 .idea/

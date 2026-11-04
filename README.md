@@ -24,12 +24,12 @@ The backend leaves the LLM gateway container and the `academy-sandbox` network r
 cd backend && uv run python -m app.sandbox.cleanup
 ```
 
-## Try it (before the UI and Module 0 exist)
+## Try it (before Module 0 exists)
 Start the backend with the demo course from the test fixtures:
 ```bash
 cd backend && CONTENT_DIR=tests/fixtures/content uv run uvicorn app.main:app --reload
 ```
-Then, in the interactive API docs at http://localhost:8000/docs (or with curl):
+Then start the frontend (`cd frontend && corepack pnpm dev`) and open http://localhost:5173: onboarding, then lessons and quizzes from the demo course. Exercises open in the editor from step 3b; until then, run them through the API docs at http://localhost:8000/docs or with curl:
 ```bash
 # 1. Save your Anthropic key (checked with a free call, stored encrypted)
 curl -X PUT localhost:8000/api/profile/keys/anthropic -H 'content-type: application/json' -d '{"key":"sk-ant-..."}'

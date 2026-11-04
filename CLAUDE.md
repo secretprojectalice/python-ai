@@ -12,12 +12,13 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
 - [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
-- [ ] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz · 3b editor, runs, trace panel
+- [ ] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools (awaiting review) · 3b editor, runs, trace panel
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
 
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
+- Onboarding: name, model and budget, then the Anthropic key. Tavily is configured on the profile page only.
 - Stack: FastAPI + SQLite · React/Vite/TS + Tailwind + shadcn/ui + Monaco.
 - Code runs server-side: one short-lived, locked-down Docker container per run (`app/sandbox/`), with the workspace persisted on the host (`data/workspaces/<user>/<exercise>`). `check` mode mounts the hidden tests read-only and parses pytest's JUnit XML report. Run mode joins the internal `academy-sandbox` network (only the gateway is reachable); check mode has no network.
 - The learner's Anthropic key is stored encrypted on the server. The sandbox calls the LLM through the platform proxy (`ANTHROPIC_BASE_URL`), which injects the key and records traces and cost.
@@ -39,9 +40,14 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 ## Commands
 - Backend (`backend/`): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app tests`
 - Sandbox image: `docker build -t platform-sandbox:dev sandbox-image`. Libraries are pinned in `sandbox-image/requirements.txt` via `uv pip compile`.
-- Frontend (`frontend/`): `corepack pnpm build | lint | test` (pnpm is not installed globally; use corepack)
+- Frontend (`frontend/`): `corepack pnpm dev | build | lint | test` (pnpm is not installed globally; use corepack)
+- API types: `corepack pnpm gen:api` exports the FastAPI contract to `frontend/openapi.json` and generates `src/api/schema.d.ts`. Run it after any backend schema change. Both files are committed.
 
 ## Gotchas
+- After a mutation whose response is the new state (e.g. `PATCH /profile`), write it into the query cache with `setQueryData` before navigating. Invalidation alone leaves stale data for one render, which caused the "onboarding twice" bug. Fake APIs in tests should answer with a small delay, or they hide this class of bug.
+- Developer tools: `/api/debug/reset-profile` and `/api/debug/reset-progress` (scope all, module or lesson), gated by `DEBUG_TOOLS` (default **true**, so **turn it off before any shared or cloud deploy**). The UI card on the profile page renders only in `pnpm dev` (`import.meta.env.DEV`). Resetting progress also deletes those runs' LLM traces, so the month-spend estimate drops too.
+- Frontend stack: React 19, react-router **v8** (v7-style API: `createBrowserRouter`), TanStack Query, `openapi-fetch`, Tailwind v4 with hand-written shadcn-style components in `src/components/ui`. The theme tokens are CSS variables in `src/index.css` (`.dark` class).
+- The Vite proxy targets `127.0.0.1:8000`, not `localhost`: Node may resolve `localhost` to `::1` while uvicorn binds IPv4 only.
 - The LLM proxy is a second uvicorn server started in the main app's lifespan (`app/main.py`), with signal capture disabled. Unit tests set `LLM_PROXY_ENABLED=false`; `tests/test_e2e_llm.py` uses port 18001 and its own gateway.
 - Podman: `host.containers.internal` reaches the Mac's 127.0.0.1 from the default bridge only, never from the `--internal` network. Docker Desktop: set `SANDBOX_HOST_ALIAS=host.docker.internal`.
 - The gateway needs a moment to listen after `docker run -d`. `prepare()` waits for its log line.
