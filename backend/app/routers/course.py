@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.content import Course, LessonDef, QuizDef, get_course
 from app.deps import CurrentUser, SessionDep
-from app.models import LessonProgress, QuizAttempt, User
+from app.models import LessonProgress, QuizAttempt, Run, User
 from app.schemas import (
     ItemStatus,
     Lesson,
@@ -22,14 +22,20 @@ router = APIRouter(tags=["course"])
 CourseDep = Annotated[Course, Depends(get_course)]
 
 
-def _lesson_statuses(user: User, session: SessionDep) -> dict[str, ItemStatus]:
-    """completed = reading marked done; in_progress = quiz started; else not_started."""
+def _lesson_statuses(course: Course, user: User, session: SessionDep) -> dict[str, ItemStatus]:
+    """completed = marked done; in_progress = quiz answered or exercise run; else not_started."""
     completed = set(
         session.scalars(select(LessonProgress.lesson_id).where(LessonProgress.user_id == user.id))
     )
     started = set(
         session.scalars(select(QuizAttempt.quiz_id).where(QuizAttempt.user_id == user.id))
     )
+    for exercise_id in session.scalars(
+        select(Run.exercise_id).where(Run.user_id == user.id).distinct()
+    ):
+        exercise = course.exercise(exercise_id)
+        if exercise is not None:
+            started.add(exercise.lesson)
     statuses: dict[str, ItemStatus] = {}
     for lesson_id in completed | started:
         statuses[lesson_id] = (
@@ -62,7 +68,7 @@ def _get_quiz(course: Course, quiz_id: str) -> QuizDef:
 
 @router.get("/modules")
 def list_modules(course: CourseDep, user: CurrentUser, session: SessionDep) -> list[ModuleSummary]:
-    statuses = _lesson_statuses(user, session)
+    statuses = _lesson_statuses(course, user, session)
     result = []
     for m in course.modules:
         outlines = [
@@ -98,7 +104,7 @@ def get_lesson(lesson_id: str, course: CourseDep, user: CurrentUser, session: Se
         title=lesson.title,
         minutes=lesson.minutes,
         markdown=lesson.markdown,
-        status=_lesson_statuses(user, session).get(lesson.id, ItemStatus.not_started),
+        status=_lesson_statuses(course, user, session).get(lesson.id, ItemStatus.not_started),
         quiz_id=lesson.quiz.id if lesson.quiz else None,
         exercise_ids=lesson.exercise_ids,
         prev_lesson_id=prev_id,

@@ -41,3 +41,19 @@ questions:
     correct: [a]            # multi may list several
     explanation: Calling an async function returns a coroutine object.
 ```
+
+## Exercise frontmatter
+```yaml
+id: m1-proj-2              # unique across the course
+lesson: m1-loop            # lesson it belongs to
+title: Add tools
+kind: project_step         # exercise (default) | project_step (running Research Assistant)
+previous: m0-proj-1        # project_step only: step this one builds on
+entrypoint: agent.py       # file Run executes (default main.py)
+timeout_s: 120
+hints:                     # unlocked one by one
+  - First hint
+  - Second hint
+```
+- **Solution unlock:** after a passed check, after 3 failed checks, or by giving up (recorded).
+- **Project step workspace:** your own files from `previous` if you passed it, otherwise its `solution/` (checkpoint). This step's `starter/` is copied on top.

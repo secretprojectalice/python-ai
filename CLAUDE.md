@@ -11,7 +11,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 ## Current status
 - [x] Brainstorm and product brief
 - [x] Step 1: repo skeleton
-- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs (awaiting review) · 2c-2 exercise workflow (details, hints, solution, reset, pass status) · 2d LLM proxy
+- [ ] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow (awaiting review) · 2d LLM proxy
 - [ ] Step 3: frontend (onboarding, lesson reader, editor, quiz, trace panel)
 - [ ] Step 4: Module 0
 - [ ] Step 5: Module 1
@@ -41,7 +41,7 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - Frontend (`frontend/`): `corepack pnpm build | lint | test` (pnpm is not installed globally; use corepack)
 
 ## Gotchas
-- `tests/fixtures/` is excluded from pytest collection (fixture exercises contain their own hidden tests).
+- `tests/fixtures/` is excluded from pytest collection and mypy (fixture exercises contain their own hidden tests).
 - `tests/test_docker_sandbox.py` is skipped unless Docker is running and the sandbox image is built. The local engine is Podman (5.8.5); the `docker` CLI talks to it through `/var/run/docker.sock`.
 - Endpoints that start background tasks must be `async def`, so they run on the event loop.
 - Open: the IDE flags 1 high-severity vulnerability in the `python:3.12-slim` base image; pin a patched digest.

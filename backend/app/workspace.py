@@ -1,10 +1,10 @@
 """Learner workspaces: persistent per-user, per-exercise directories on the host."""
 
 import shutil
+from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from app.config import get_settings
-from app.content import ExerciseDef
 
 MAX_FILE_BYTES = 200_000
 MAX_FILES = 50
@@ -15,13 +15,21 @@ class WorkspaceError(ValueError):
     pass
 
 
-def workspace_dir(user_id: int, exercise: ExerciseDef) -> Path:
-    """Create the workspace from starter files on first access."""
-    path = get_settings().data_dir / "workspaces" / str(user_id) / exercise.id
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(exercise.starter_dir, path)
-    return path
+def workspace_path(user_id: int, exercise_id: str) -> Path:
+    return get_settings().data_dir / "workspaces" / str(user_id) / exercise_id
+
+
+def create_workspace(path: Path, layers: Sequence[Path]) -> None:
+    """Build a workspace by copying directories in order; later layers overwrite earlier ones."""
+    path.mkdir(parents=True, exist_ok=False)
+    ignore = shutil.ignore_patterns(*SKIP_PARTS)
+    for layer in layers:
+        if layer.is_dir():
+            shutil.copytree(layer, path, dirs_exist_ok=True, ignore=ignore)
+
+
+def delete_workspace(path: Path) -> None:
+    shutil.rmtree(path, ignore_errors=True)
 
 
 def _safe_path(root: Path, relative: str) -> Path:

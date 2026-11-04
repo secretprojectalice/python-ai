@@ -176,3 +176,42 @@ class RunEvent(ApiModel):
     result: TestResult | None = None
     status: RunStatus | None = None
     exit_code: int | None = None
+
+
+class ExerciseKind(StrEnum):
+    exercise = "exercise"
+    project_step = "project_step"  # a step of the running Research Assistant project
+
+
+class ExerciseStatus(StrEnum):
+    not_started = "not_started"
+    in_progress = "in_progress"
+    passed = "passed"
+
+
+class Hint(ApiModel):
+    index: int
+    markdown: str
+
+
+class Exercise(ApiModel):
+    id: str
+    lesson_id: str
+    title: str
+    markdown: str
+    kind: ExerciseKind
+    entrypoint: str
+    status: ExerciseStatus
+    attempts: int = Field(description="Completed check runs")
+    failed_checks: int
+    hints_total: int
+    hints_unlocked: list[Hint]
+    solution_unlocked: bool = Field(
+        description="After a pass, after N failed checks, or once revealed"
+    )
+    solution_revealed: bool
+    gave_up: bool
+
+
+class SolutionRequest(ApiModel):
+    give_up: bool = Field(default=False, description="Reveal even though it is still locked")

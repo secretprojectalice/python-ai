@@ -67,6 +67,20 @@ class Run(Base):
     finished_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
+class ExerciseProgress(Base):
+    """What can't be derived from runs: hints and solution reveals. Pass status comes from runs."""
+
+    __tablename__ = "exercise_progress"
+    __table_args__ = (UniqueConstraint("user_id", "exercise_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    exercise_id: Mapped[str]
+    hints_unlocked: Mapped[int] = mapped_column(default=0)
+    solution_revealed: Mapped[bool] = mapped_column(default=False)
+    gave_up: Mapped[bool] = mapped_column(default=False)  # revealed before it was unlocked
+
+
 class QuizAttempt(Base):
     """Every submitted answer is kept: feeds quiz scores and the progress dashboard."""
 

@@ -56,11 +56,16 @@ class ExerciseDef(BaseModel):
     entrypoint: str = "main.py"
     timeout_s: int = 120
     hints: list[str] = []
+    previous: str | None = None  # project_step: the step whose result this one builds on
     dir: Path  # exercises/<slug>/ with starter/, solution/, tests/, fixtures/
 
     @property
     def starter_dir(self) -> Path:
         return self.dir / "starter"
+
+    @property
+    def solution_dir(self) -> Path:
+        return self.dir / "solution"
 
     @property
     def tests_dir(self) -> Path:
@@ -173,9 +178,15 @@ def load_course(content_dir: Path) -> Course:
         raise ContentError("duplicate lesson ids")
     if len({m.id for m in modules}) != len(modules):
         raise ContentError("duplicate module ids")
-    exercise_ids = [e.id for m in modules for e in m.exercises]
-    if len(set(exercise_ids)) != len(exercise_ids):
+    all_exercises = {e.id: e for m in modules for e in m.exercises}
+    if len(all_exercises) != sum(len(m.exercises) for m in modules):
         raise ContentError("duplicate exercise ids")
+    for ex in all_exercises.values():
+        if ex.previous is None:
+            continue
+        prev = all_exercises.get(ex.previous)
+        if ex.kind != "project_step" or prev is None or prev.kind != "project_step":
+            raise ContentError(f"{ex.id}: 'previous' must link two existing project steps")
     return Course(modules=modules)
 
 
