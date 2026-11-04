@@ -1,0 +1,62 @@
+questions:
+  - id: descriptions
+    type: single
+    prompt: "Why write a `description=` for every field of a tool's input model?"
+    options:
+      - { id: a, text: "It ends up in the JSON Schema that the model reads, so it calls the tool correctly" }
+      - { id: b, text: "Pydantic refuses to validate fields without a description" }
+      - { id: c, text: "It makes validation faster" }
+      - { id: d, text: "It only matters for API documentation pages" }
+    correct: [a]
+    explanation: |
+      `model_json_schema()` copies each description into the schema, and the schema goes to the model as the tool's `input_schema`. A clear description with an example is often the difference between a correct call and a guess.
+
+  - id: defaults
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      from pydantic import BaseModel
+
+      class Args(BaseModel):
+          city: str
+          days: int = 3
+
+      print(Args.model_validate_json('{"city": "Kyiv"}'))
+      ```
+    options:
+      - { id: a, text: "city='Kyiv' days=3" }
+      - { id: b, text: "{'city': 'Kyiv'}" }
+      - { id: c, text: "Args(city='Kyiv')" }
+      - { id: d, text: "ValidationError: days Field required" }
+    correct: [a]
+    explanation: |
+      Missing fields that have a default get that default. Printing a model shows its fields as `name=value` pairs.
+
+  - id: constraints
+    type: multi
+    prompt: |
+      Which values are **rejected** for this field? Choose all that apply.
+      ```python
+      count: int = Field(ge=1, le=10)
+      ```
+    options:
+      - { id: a, text: "0" }
+      - { id: b, text: "\"7\" (a string)" }
+      - { id: c, text: "11" }
+      - { id: d, text: "3.5" }
+    correct: [a, c, d]
+    explanation: |
+      `0` and `11` are out of range. `3.5` isn't a whole number, so it can't become an int. The string `"7"` is converted to `7` in lax mode and accepted.
+
+  - id: invalid-input
+    type: single
+    prompt: "Your agent receives tool input that fails validation. What should it do?"
+    options:
+      - { id: a, text: "Send the validation error back as the tool result so the model can correct its call" }
+      - { id: b, text: "Raise the exception and stop the agent" }
+      - { id: c, text: "Silently replace bad values with defaults and run the tool" }
+      - { id: d, text: "Retry the same call unchanged" }
+    correct: [a]
+    explanation: |
+      The model can read errors. A short message such as `days: Input should be less than or equal to 7` usually leads to a corrected call on the next turn. Crashing loses the conversation, and silent defaults hide mistakes.

@@ -1,0 +1,171 @@
+questions:
+  - id: pydantic-coercion
+    type: single
+    prompt: |
+      What is `Order(quantity="5").quantity`?
+      ```python
+      from pydantic import BaseModel
+
+      class Order(BaseModel):
+          quantity: int
+      ```
+    options:
+      - { id: a, text: "5 (an int)" }
+      - { id: b, text: "'5' (a str)" }
+      - { id: c, text: "A ValidationError is raised" }
+      - { id: d, text: "None" }
+    correct: [a]
+    explanation: |
+      By default Pydantic runs in *lax* mode and converts the string `"5"` to the int `5`. That's handy for LLM output, which often puts numbers in quotes.
+
+  - id: decorator-wraps
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      from functools import wraps
+
+      def shout(fn):
+          @wraps(fn)
+          def wrapper(*args):
+              return fn(*args).upper()
+          return wrapper
+
+      @shout
+      def greet(name):
+          return f"hi {name}"
+
+      print(greet("ada"), greet.__name__)
+      ```
+    options:
+      - { id: a, text: "HI ADA greet" }
+      - { id: b, text: "HI ADA wrapper" }
+      - { id: c, text: "hi ada greet" }
+      - { id: d, text: "TypeError" }
+    correct: [a]
+    explanation: |
+      `@shout` replaces `greet` with `wrapper`, which upper-cases the result. `@wraps(fn)` copies the original name and docstring onto `wrapper`, so `greet.__name__` is still `"greet"`. Tool registries rely on this to read the function's name and docstring.
+
+  - id: decorator-receives
+    type: single
+    prompt: "A decorator written as `@register` above `def search(...)` is called with…"
+    options:
+      - { id: a, text: "the function object `search`, and its return value replaces `search`" }
+      - { id: b, text: "the result of calling `search()`" }
+      - { id: c, text: "the source code of `search` as a string" }
+      - { id: d, text: "nothing; it runs once when the module is imported" }
+    correct: [a]
+    explanation: |
+      `@register` above `def search` is shorthand for `search = register(search)`. The decorator gets the function and returns whatever should take its place, often the same function after recording it somewhere.
+
+  - id: coroutine-not-awaited
+    type: single
+    prompt: |
+      What is `x`?
+      ```python
+      async def fetch():
+          return 42
+
+      x = fetch()
+      ```
+    options:
+      - { id: a, text: "a coroutine object (the function body hasn't run yet)" }
+      - { id: b, text: "42" }
+      - { id: c, text: "a Future that is already done" }
+      - { id: d, text: "None" }
+    correct: [a]
+    explanation: |
+      Calling an `async def` function doesn't run it. It returns a coroutine object that runs only when awaited (`await fetch()`) or scheduled (`asyncio.run(...)`, `asyncio.gather(...)`). Forgetting `await` is the classic async bug.
+
+  - id: gather-timing
+    type: single
+    prompt: |
+      Roughly how long does this take?
+      ```python
+      import asyncio
+
+      async def tool():
+          await asyncio.sleep(1)
+
+      async def main():
+          await asyncio.gather(tool(), tool(), tool())
+
+      asyncio.run(main())
+      ```
+    options:
+      - { id: a, text: "about 1 second" }
+      - { id: b, text: "about 3 seconds" }
+      - { id: c, text: "about 0 seconds" }
+      - { id: d, text: "it never finishes" }
+    correct: [a]
+    explanation: |
+      `gather` runs the three coroutines concurrently. While one waits, the others run, so the total is about the longest single wait. This is how agents run several tool calls in parallel.
+
+  - id: generator-next
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      def chunks():
+          yield "Hel"
+          yield "lo"
+
+      g = chunks()
+      print(next(g) + next(g))
+      ```
+    options:
+      - { id: a, text: "Hello" }
+      - { id: b, text: "HelHel" }
+      - { id: c, text: "<generator object chunks at 0x...>" }
+      - { id: d, text: "StopIteration" }
+    correct: [a]
+    explanation: |
+      Each `next(g)` resumes the generator until its next `yield`. Streaming LLM responses work the same way: you receive text piece by piece and join the pieces.
+
+  - id: json-types
+    type: single
+    prompt: "What is the type of `json.loads('{\"retries\": 3}')[\"retries\"]`?"
+    options:
+      - { id: a, text: "int" }
+      - { id: b, text: "str" }
+      - { id: c, text: "float" }
+      - { id: d, text: "bytes" }
+    correct: [a]
+    explanation: |
+      JSON numbers without a decimal point become Python `int`s, JSON strings become `str`, objects become `dict`, and arrays become `list`.
+
+  - id: retry-status
+    type: single
+    prompt: "An API call fails. Which HTTP status is worth retrying after a short wait?"
+    options:
+      - { id: a, text: "429 Too Many Requests" }
+      - { id: b, text: "400 Bad Request" }
+      - { id: c, text: "401 Unauthorized" }
+      - { id: d, text: "404 Not Found" }
+    correct: [a]
+    explanation: |
+      429 (rate limited) and 5xx (server trouble) are temporary, so retrying with a growing delay usually works. 400, 401 and 404 mean the request itself is wrong; sending it again gives the same answer.
+
+  - id: backoff
+    type: single
+    prompt: "Exponential backoff with a 1-second base delay that doubles each time waits how long before retries 1, 2 and 3?"
+    options:
+      - { id: a, text: "1 s, 2 s, 4 s" }
+      - { id: b, text: "1 s, 1 s, 1 s" }
+      - { id: c, text: "1 s, 2 s, 3 s" }
+      - { id: d, text: "1 s, 10 s, 100 s" }
+    correct: [a]
+    explanation: |
+      The delay doubles after each failure: 1, 2, 4, 8, and so on. Real clients also add a little random *jitter*, so that many clients don't retry at exactly the same moment.
+
+  - id: secrets
+    type: multi
+    prompt: "Which are acceptable ways to give your code an API key? Choose all that apply."
+    options:
+      - { id: a, text: "Read it from an environment variable" }
+      - { id: b, text: "Put it in a `.env` file that is listed in `.gitignore`" }
+      - { id: c, text: "Hardcode it in the source file" }
+      - { id: d, text: "Paste it into the system prompt so the model can use it" }
+    correct: [a, b]
+    explanation: |
+      Keys belong in the environment, or in an untracked `.env` file loaded into it. Hardcoded keys end up in git history. A key in a prompt is sent to the model and can be repeated back in its output, so never put secrets in model context.
