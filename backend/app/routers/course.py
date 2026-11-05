@@ -1,9 +1,10 @@
+import random
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 
-from app.content import Course, LessonDef, QuizDef, QuizQuestionDef, get_course
+from app.content import Course, LessonDef, QuizDef, QuizOptionDef, QuizQuestionDef, get_course
 from app.deps import CurrentUser, SessionDep
 from app.models import LessonProgress, QuizAttempt, Run, User
 from app.schemas import (
@@ -21,6 +22,17 @@ from app.schemas import (
 
 router = APIRouter(tags=["course"])
 CourseDep = Annotated[Course, Depends(get_course)]
+
+
+def shuffled_options(user_id: int, quiz_id: str, question: QuizQuestionDef) -> list[QuizOptionDef]:
+    """Options in a per-learner, per-question order that stays the same on every visit.
+
+    Authors tend to write the correct option first; shuffling keeps the position from
+    giving the answer away. Grading uses option ids, so the order doesn't matter there.
+    """
+    options = list(question.options)
+    random.Random(f"{user_id}:{quiz_id}:{question.id}").shuffle(options)
+    return options
 
 
 def _lesson_statuses(course: Course, user: User, session: SessionDep) -> dict[str, ItemStatus]:
@@ -162,7 +174,9 @@ def get_quiz(quiz_id: str, course: CourseDep, user: CurrentUser, session: Sessio
                 id=q.id,
                 type=q.type,
                 prompt=q.prompt,
-                options=[QuizOption(id=o.id, text=o.text) for o in q.options],
+                options=[
+                    QuizOption(id=o.id, text=o.text) for o in shuffled_options(user.id, quiz.id, q)
+                ],
                 last_answer=answered(q),
             )
             for q in quiz.questions

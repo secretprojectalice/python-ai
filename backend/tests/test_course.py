@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.content import ContentError, load_course
+from app.content import ContentError, QuizOptionDef, QuizQuestionDef, load_course
+from app.routers.course import shuffled_options
 from tests.conftest import FIXTURE_CONTENT
 
 
@@ -128,3 +129,32 @@ def test_debug_reset_clears_quiz_answers(client: TestClient) -> None:
     client.post("/api/quizzes/m0-first/answers", json={"questionId": "q1", "selected": ["b"]})
     client.post("/api/debug/reset-progress", json={"scope": "lesson", "id": "m0-first"})
     assert _questions(client)["q1"]["lastAnswer"] is None
+
+
+def _question(question_id: str) -> QuizQuestionDef:
+    return QuizQuestionDef(
+        id=question_id,
+        type="single",
+        prompt="?",
+        options=[QuizOptionDef(id=x, text=x.upper()) for x in "abcd"],
+        correct=["a"],
+        explanation="",
+    )
+
+
+def test_options_are_shuffled_per_question_and_stable() -> None:
+    questions = [_question(f"q{i}") for i in range(40)]
+    orders = [[o.id for o in shuffled_options(1, "quiz", q)] for q in questions]
+    assert all(sorted(order) == list("abcd") for order in orders)
+    first = [order[0] for order in orders]
+    assert set(first) == set("abcd"), "the correct option 'a' must not always come first"
+    again = [[o.id for o in shuffled_options(1, "quiz", q)] for q in questions]
+    assert again == orders, "the same learner sees the same order on every visit"
+
+
+def test_quiz_serves_all_options_in_a_stable_order(client: TestClient) -> None:
+    first = client.get("/api/quizzes/m0-first").json()
+    second = client.get("/api/quizzes/m0-first").json()
+    assert first == second
+    for question in first["questions"]:
+        assert {o["id"] for o in question["options"]} >= {"a", "b"}
