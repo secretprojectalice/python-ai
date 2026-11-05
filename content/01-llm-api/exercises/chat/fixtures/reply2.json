@@ -1,0 +1,10 @@
+{
+  "id": "msg_01reply2",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [{"type": "text", "text": "It grows with every turn, so it gets expensive and eventually exceeds the context window."}],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 85, "output_tokens": 18}
+}

@@ -1,0 +1,48 @@
+questions:
+  - id: stateless
+    type: single
+    prompt: "Your code calls `messages.create` with only `[{\"role\": \"user\", \"content\": \"And in French?\"}]`, right after a call that asked for a greeting. What happens?"
+    options:
+      - { id: a, text: "The model has no idea what \"And in French?\" refers to: it never sees the earlier call" }
+      - { id: b, text: "The model translates its previous greeting, because the API remembers the last call" }
+      - { id: c, text: "The API returns an error because the conversation is incomplete" }
+      - { id: d, text: "The model remembers only if both calls use the same API key" }
+    correct: [a]
+    explanation: |
+      The Messages API is stateless. Each call contains everything the model sees; to continue a conversation, send the earlier user and assistant messages again.
+
+  - id: system-param
+    type: single
+    prompt: "How do you set a system prompt with the Messages API?"
+    options:
+      - { id: a, text: "With the `system=` parameter of `messages.create`" }
+      - { id: b, text: "As the first message, with `\"role\": \"system\"`" }
+      - { id: c, text: "Once per API key, in the console" }
+      - { id: d, text: "By starting the first user message with \"System:\"" }
+    correct: [a]
+    explanation: |
+      Unlike some other APIs, Claude's Messages API takes the system prompt as a separate top-level `system` parameter. `messages` holds only `user` and `assistant` turns.
+
+  - id: failed-call
+    type: single
+    prompt: "Your chat appends the user's message, then the API call fails with `529 Overloaded`. If you change nothing, what goes wrong on the next turn?"
+    options:
+      - { id: a, text: "Two user messages in a row are sent, and the first one never got an answer" }
+      - { id: b, text: "Nothing: the API ignores messages that failed before" }
+      - { id: c, text: "The system prompt is lost" }
+      - { id: d, text: "The next call is charged twice" }
+    correct: [a]
+    explanation: |
+      The history now ends with an unanswered user message. Add the user message only after a successful call (or remove it on failure), so the history always alternates cleanly.
+
+  - id: growth
+    type: single
+    prompt: "A chat sends the full history every turn. Each exchange (question + answer) is about 200 tokens. Roughly how many input tokens does turn 10 send, ignoring the system prompt?"
+    options:
+      - { id: a, text: "About 1,900: nine earlier exchanges plus the new question" }
+      - { id: b, text: "About 200: only the new exchange" }
+      - { id: c, text: "About 100: only the new question" }
+      - { id: d, text: "About 20,000" }
+    correct: [a]
+    explanation: |
+      Turn 10 resends the 9 earlier exchanges (~1,800 tokens) plus the new question (~100). Over the whole conversation the total keeps growing, roughly with the square of the number of turns.

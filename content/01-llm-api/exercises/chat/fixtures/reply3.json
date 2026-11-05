@@ -1,0 +1,10 @@
+{
+  "id": "msg_01reply3",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [{"type": "text", "text": "You are researching how AI agents remember things."}],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 117, "output_tokens": 11}
+}

@@ -1,0 +1,10 @@
+{
+  "id": "msg_01reply1",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [{"type": "text", "text": "The simplest memory is the conversation history itself: everything is resent on each call."}],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 52, "output_tokens": 19}
+}
