@@ -1,0 +1,55 @@
+questions:
+  - id: env-strings
+    type: predict_output
+    prompt: |
+      The environment has `AGENT_MAX_TOKENS=1024`. What does this print?
+      ```python
+      import os
+      value = os.environ.get("AGENT_MAX_TOKENS", 512)
+      print(value * 2)
+      ```
+    options:
+      - { id: a, text: "`10241024`" }
+      - { id: b, text: "`2048`" }
+      - { id: c, text: "`1024`" }
+      - { id: d, text: "`TypeError`" }
+    correct: [a]
+    explanation: |
+      Environment values are always strings, so `value` is `"1024"` and `"1024" * 2` repeats it. The default `512` would only be used if the variable were missing. Convert explicitly: `int(os.environ.get("AGENT_MAX_TOKENS", "512"))`.
+
+  - id: secrets
+    type: multi
+    prompt: "Which are good practices for an agent's API keys? Select all that apply."
+    options:
+      - { id: a, text: "Keep them in a `.env` file that is listed in `.gitignore`" }
+      - { id: b, text: "Commit a `.env.example` with the variable names but no values" }
+      - { id: c, text: "Log the key at startup so you can check that it loaded" }
+      - { id: d, text: "Hard-code the key, but only in a private repository" }
+      - { id: e, text: "Store it as a `SecretStr` so it doesn't appear when the settings are printed" }
+    correct: [a, b, e]
+    explanation: |
+      Logs, traces and private repositories all get shared, copied or leaked eventually. To check that a key loaded, log that it is **set** (or a masked form like `sk-ant-...a1b2`), never the value.
+
+  - id: monkeypatch
+    type: single
+    prompt: "A test calls `monkeypatch.setenv(\"AGENT_MODEL\", \"claude-sonnet-5-5\")`. What happens to `AGENT_MODEL` after the test?"
+    options:
+      - { id: a, text: "It is restored to what it was before the test" }
+      - { id: b, text: "It stays set for all following tests" }
+      - { id: c, text: "It is written into the `.env` file" }
+      - { id: d, text: "It was only set inside the test function's local variables" }
+    correct: [a]
+    explanation: |
+      `monkeypatch` records every change and undoes it when the test ends, so tests don't leak state into each other. It really changes `os.environ` during the test, which is why code under test sees it.
+
+  - id: lockfile
+    type: single
+    prompt: "Why should you commit `uv.lock`?"
+    options:
+      - { id: a, text: "So every machine installs exactly the same package versions" }
+      - { id: b, text: "Because `uv run` refuses to work without it in git" }
+      - { id: c, text: "It stores your API keys in encrypted form" }
+      - { id: d, text: "It makes installs faster, but has no other effect" }
+    correct: [a]
+    explanation: |
+      `pyproject.toml` says which packages you need, often as version ranges. `uv.lock` records the exact versions that were resolved, so `uv sync` reproduces the same environment on a teammate's laptop, in CI and in production.
