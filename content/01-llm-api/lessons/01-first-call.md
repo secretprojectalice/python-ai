@@ -19,8 +19,10 @@ response = client.messages.create(
     max_tokens=300,
     messages=[{"role": "user", "content": "What is an AI agent? Two sentences."}],
 )
-print(response.content[0].text)
+print("".join(block.text for block in response.content if block.type == "text"))
 ```
+
+That last line picks the text out of the response; the next section shows why it's written that way.
 
 Three parameters are required:
 
@@ -49,7 +51,12 @@ The response is a `Message` object. As JSON, it looks like this:
 }
 ```
 
-**`content` is a list of blocks**, not a string. Today it holds one `text` block; with tools (lesson 1.4) you'll also get `tool_use` blocks, and with extended thinking, `thinking` blocks. So `response.content[0].text` is a shortcut that breaks as soon as the first block isn't text. The robust way:
+**`content` is a list of blocks**, not a string. Often it holds a single `text` block, but not always:
+
+- Current models (Haiku, Sonnet and Opus 5.5) **think by default**, without any `thinking` parameter, whenever a prompt needs it. The response then **starts with a `thinking` block**, whose text is omitted by default.
+- With tools (lesson 1.4), you also get `tool_use` blocks.
+
+So `response.content[0].text` is a trap: it works on simple prompts, then fails with `AttributeError: 'ThinkingBlock' object has no attribute 'text'` on the first prompt that makes the model think. A quick test can pass while a real run fails. The robust way:
 
 ```python
 text = "".join(block.text for block in response.content if block.type == "text")

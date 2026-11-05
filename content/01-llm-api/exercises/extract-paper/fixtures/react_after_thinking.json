@@ -1,0 +1,23 @@
+{
+  "id": "msg_01react_after_thinking",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "EpYBCkgIBxABGAIiQKz7r1HnGdTq0aZ5mJ3c"
+    },
+    {
+      "type": "text",
+      "text": "{\"title\": \"ReAct: Synergizing Reasoning and Acting in Language Models\", \"authors\": [\"Shunyu Yao\"], \"year\": 2022, \"topics\": [\"reasoning\", \"tool use\", \"agents\"]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 180,
+    "output_tokens": 60
+  }
+}

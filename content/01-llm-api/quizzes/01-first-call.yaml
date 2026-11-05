@@ -21,7 +21,7 @@ questions:
       - { id: d, text: "`content` is a string, so indexing returns only one character" }
     correct: [a]
     explanation: |
-      With tools or extended thinking, the response contains several blocks of different types. A `tool_use` block has no `.text`, so `content[0].text` raises `AttributeError`.
+      Current models think by default whenever a prompt needs it, so the first block can be a `thinking` block; with tools, there are `tool_use` blocks too. Neither has `.text`, so `content[0].text` raises `AttributeError`, but only on some prompts, which makes the bug easy to miss.
 
   - id: cost
     type: single

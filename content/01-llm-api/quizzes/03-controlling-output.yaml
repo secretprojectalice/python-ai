@@ -1,0 +1,61 @@
+questions:
+  - id: thinking-budget
+    type: single
+    prompt: "You call Haiku 5.5 with `max_tokens=40` on a tricky question and get `stop_reason: \"max_tokens\"` with almost no text. What's the most likely reason?"
+    options:
+      - { id: a, text: "The model spent the tokens thinking first, and thinking counts toward `max_tokens`" }
+      - { id: b, text: "40 tokens is below the API's minimum, so the answer was dropped" }
+      - { id: c, text: "The model refused to answer" }
+      - { id: d, text: "Haiku can't answer tricky questions" }
+    correct: [a]
+    explanation: |
+      Current models think adaptively before answering, and thinking tokens are counted (and billed) as output. Leave headroom in `max_tokens`, or lower the effort for simple tasks.
+
+  - id: stop-sequence
+    type: predict_output
+    prompt: |
+      The model would write `The answer is <answer>42</answer> because...`. You set `stop_sequences=["</answer>"]`. What do you get back?
+    options:
+      - { id: a, text: "Text `The answer is <answer>42`, `stop_reason` `stop_sequence`" }
+      - { id: b, text: "Text `The answer is <answer>42</answer>`, `stop_reason` `end_turn`" }
+      - { id: c, text: "Text `42`, `stop_reason` `stop_sequence`" }
+      - { id: d, text: "The full text, because stop sequences only apply to JSON" }
+    correct: [a]
+    explanation: |
+      Generation stops as soon as the stop sequence is produced, and the sequence itself is not included. `response.stop_sequence` tells you which one matched.
+
+  - id: schema-limits
+    type: single
+    prompt: "Your structured output schema says `year` is an integer. Which output is still possible?"
+    options:
+      - { id: a, text: "`{\"title\": \"Agents\", \"year\": 2093}`" }
+      - { id: b, text: "`{\"title\": \"Agents\", \"year\": \"2023\"}`" }
+      - { id: c, text: "`{\"title\": \"Agents\"}`, with `year` missing although it's required" }
+      - { id: d, text: "`Here is the JSON: {...}`" }
+    correct: [a]
+    explanation: |
+      Structured outputs guarantee valid JSON with the right types and required fields, but not value ranges: `minimum`/`maximum` aren't supported. Validate ranges with Pydantic (`Field(ge=..., le=...)`).
+
+  - id: temperature
+    type: single
+    prompt: "You want more consistent answers from Claude Haiku 5.5. What works?"
+    options:
+      - { id: a, text: "Be specific in the prompt about the format and what to do, and validate the output" }
+      - { id: b, text: "Set `temperature=0`" }
+      - { id: c, text: "Prefill the answer with the first few words" }
+      - { id: d, text: "Lower `max_tokens`" }
+    correct: [a]
+    explanation: |
+      Current Claude models reject non-default sampling parameters such as `temperature`, and prefill returns a `400` too. Clear instructions, structured outputs and validation are the levers you have.
+
+  - id: feedback
+    type: single
+    prompt: "The model's JSON fails your Pydantic validation. What's the best next step?"
+    options:
+      - { id: a, text: "Send its answer and the validation error back in the conversation, and ask for corrected JSON" }
+      - { id: b, text: "Send the exact same request again" }
+      - { id: c, text: "Fix the values yourself with a guess" }
+      - { id: d, text: "Switch to a bigger model for every future call" }
+    correct: [a]
+    explanation: |
+      An identical request may well fail the same way. With the error in the conversation, the model knows exactly what to fix: the validate, feed back, retry loop that self-correcting agents use.
