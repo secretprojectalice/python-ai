@@ -15,7 +15,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
 - [x] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel ✅
 - [x] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command ✅ · 4c Module 0 lesson plan ✅ · 4d Module 0 content: 0.0 + 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅
-- [ ] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c–5g lessons 1.1–1.4 and P1, one per commit
+- [ ] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c lesson 1.1 ✅ · 5d–5g lessons 1.2–1.4 and P1, one per commit
 
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
@@ -48,6 +48,7 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - API types: `corepack pnpm gen:api` exports the FastAPI contract to `frontend/openapi.json` and generates `src/api/schema.d.ts`. Run it after any backend schema change. Both files are committed.
 
 ## Gotchas
+- Quiz options are shuffled server-side per learner and question (`shuffled_options`, stable across visits), so authoring order doesn't matter. Never write options that refer to their position ("all of the above").
 - Starter convention (owner's choice): each stub has a `# TODO:` describing the task, then `raise NotImplementedError`. Exception: code that runs at import time (e.g. a decorator body) returns a placeholder with a comment explaining why, because raising there stops pytest from collecting the tests (one collection error instead of per-test feedback).
 - Components that copy query data into local state at mount (Quiz, the exercise Workspace) see whatever is cached at that moment. Either keep the cache current (`setQueryData` on mutation success, as in `useAnswerQuiz`; `removeQueries` after bulk changes, as in `useResetProgress`) or wait for this visit's fetch (`isFetchedAfterMount`, as in `ExercisePage`).
 - Monaco must stay uncontrolled: `defaultValue` plus `onChange`. Passing `value` back on each keystroke makes the cursor jump to the end. Models are per path, so paths carry a per-visit prefix, and that visit's models are disposed on leave.

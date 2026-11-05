@@ -1,0 +1,15 @@
+{
+  "id": "msg_01AgentDefinition",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "An AI agent is a program that uses a language model to decide what to do next. It acts in a loop: it picks a tool, observes the result, and repeats until the task is done."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 19, "output_tokens": 42}
+}

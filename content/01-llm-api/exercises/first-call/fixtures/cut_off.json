@@ -1,0 +1,15 @@
+{
+  "id": "msg_01CutOff",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "1. Mercury: the smallest planet and closest to the Sun.\n2. Venus: the hottest planet, with a thick atmosphere of carbon dioxide.\n3. Earth: the only"
+    }
+  ],
+  "stop_reason": "max_tokens",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 24, "output_tokens": 60}
+}

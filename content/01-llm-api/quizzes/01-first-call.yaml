@@ -1,0 +1,48 @@
+questions:
+  - id: max-tokens
+    type: single
+    prompt: "A response has `stop_reason: \"max_tokens\"`. What does that tell you?"
+    options:
+      - { id: a, text: "The answer was cut off at your `max_tokens` limit and is probably incomplete" }
+      - { id: b, text: "The model used exactly the number of tokens it planned to" }
+      - { id: c, text: "The request failed and you were not charged" }
+      - { id: d, text: "The model finished its answer normally" }
+    correct: [a]
+    explanation: |
+      `max_tokens` is a hard ceiling: the model is stopped mid-answer when it reaches it. You are charged for the tokens it wrote. Raise the limit or ask for a shorter answer; a normal finish is `end_turn`.
+
+  - id: content-blocks
+    type: single
+    prompt: "Why is `\"\".join(b.text for b in response.content if b.type == \"text\")` safer than `response.content[0].text`?"
+    options:
+      - { id: a, text: "`content` can hold several blocks, and the first one isn't always text (e.g. `tool_use` or `thinking`)" }
+      - { id: b, text: "`content[0]` is always empty" }
+      - { id: c, text: "It's faster" }
+      - { id: d, text: "`content` is a string, so indexing returns only one character" }
+    correct: [a]
+    explanation: |
+      With tools or extended thinking, the response contains several blocks of different types. A `tool_use` block has no `.text`, so `content[0].text` raises `AttributeError`.
+
+  - id: cost
+    type: single
+    prompt: "A Haiku 5.5 call ($0.10 input, $0.50 output per million tokens) uses 2,000 input and 1,000 output tokens. What does it cost?"
+    options:
+      - { id: a, text: "$0.0007" }
+      - { id: b, text: "$0.0015" }
+      - { id: c, text: "$0.7" }
+      - { id: d, text: "$0.0003" }
+    correct: [a]
+    explanation: |
+      2,000 × $0.10 / 1,000,000 = $0.0002 for input, plus 1,000 × $0.50 / 1,000,000 = $0.0005 for output: $0.0007 in total.
+
+  - id: input-grows
+    type: single
+    prompt: "In a long agent run, which usually dominates the token count?"
+    options:
+      - { id: a, text: "Input tokens, because every step resends the whole conversation so far" }
+      - { id: b, text: "Output tokens, because the model writes long answers" }
+      - { id: c, text: "Neither: each call is billed at a flat rate" }
+      - { id: d, text: "Input tokens, but only on the first call" }
+    correct: [a]
+    explanation: |
+      The API keeps no memory between calls, so each step sends the entire history again: the task, every earlier answer and every tool result. Input grows with each step, which is why context management (Module 3) and caching matter.
