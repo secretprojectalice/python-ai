@@ -85,7 +85,8 @@ def build_spec(
             "-m",
             "pytest",
             "/check/tests",
-            "-q",
+            "-vv",  # full assertion diffs in the report (pytest truncates them otherwise)
+            "--tb=short",
             "-p",
             "no:cacheprovider",
             "--rootdir=/check",
@@ -114,10 +115,22 @@ def parse_junit(path: Path) -> list[TestResult]:
             TestResult(
                 name=case.get("name", "?"),
                 passed=problem is None and case.find("skipped") is None,
-                message=None if problem is None else problem.get("message"),
+                message=None if problem is None else failure_details(problem),
             )
         )
     return results
+
+
+def failure_details(element: ET.Element, max_lines: int = 40, max_chars: int = 4000) -> str:
+    """The useful part of a failure: the end of pytest's report (the assertion and its diff).
+
+    The `message` attribute is only the first line, which cuts off right before the diff.
+    """
+    text = (element.text or "").strip()
+    if not text:
+        return element.get("message") or "Test failed"
+    tail = "\n".join(text.splitlines()[-max_lines:])
+    return tail[-max_chars:]
 
 
 class RunManager:

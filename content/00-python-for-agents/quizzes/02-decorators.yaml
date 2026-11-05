@@ -1,0 +1,77 @@
+questions:
+  - id: definition-time
+    type: predict_output
+    prompt: |
+      What does this print? Note that `a` and `b` are never called.
+      ```python
+      REGISTRY = []
+
+      def register(fn):
+          REGISTRY.append(fn.__name__)
+          return fn
+
+      @register
+      def a(): ...
+
+      @register
+      def b(): ...
+
+      print(REGISTRY)
+      ```
+    options:
+      - { id: a, text: "['a', 'b']" }
+      - { id: b, text: "[]" }
+      - { id: c, text: "['register', 'register']" }
+      - { id: d, text: "NameError" }
+    correct: [a]
+    explanation: |
+      Decorators run when the function is **defined**, not when it's called. Defining `a` and `b` is enough to fill the registry. This is why importing a module of `@tool` functions registers all of them.
+
+  - id: missing-wraps
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      def logged(fn):
+          def wrapper(*args, **kwargs):
+              return fn(*args, **kwargs)
+          return wrapper
+
+      @logged
+      def search(query):
+          """Search the docs."""
+
+      print(search.__name__, search.__doc__)
+      ```
+    options:
+      - { id: a, text: "wrapper None" }
+      - { id: b, text: "search Search the docs." }
+      - { id: c, text: "logged None" }
+      - { id: d, text: "search None" }
+    correct: [a]
+    explanation: |
+      Without `@functools.wraps(fn)`, the decorated name points to `wrapper`, which has its own name and no docstring. A tool registry would now register a tool called "wrapper" with no description. Add `@wraps(fn)` above `def wrapper`.
+
+  - id: factory
+    type: single
+    prompt: "In `@retry(times=3)`, what does `retry(times=3)` return?"
+    options:
+      - { id: a, text: "A decorator: a function that takes the function being decorated" }
+      - { id: b, text: "The result of calling the decorated function three times" }
+      - { id: c, text: "The wrapper that runs on each call" }
+      - { id: d, text: "Nothing; Python passes `times` to the function directly" }
+    correct: [a]
+    explanation: |
+      Decorators with arguments add a layer. `retry(times=3)` runs first and returns `decorator`. Python then applies it: `fetch = decorator(fetch)`, which returns the `wrapper` used on each call.
+
+  - id: required-param
+    type: single
+    prompt: "Using `inspect.signature(fn).parameters`, how do you tell that a parameter is **required**?"
+    options:
+      - { id: a, text: "`param.default is inspect.Parameter.empty`" }
+      - { id: b, text: "`param.annotation is None`" }
+      - { id: c, text: "`param.default is None`" }
+      - { id: d, text: "`param.kind == 'required'`" }
+    correct: [a]
+    explanation: |
+      `inspect.Parameter.empty` is a special marker for "no default given". `None` is a real default value: `days: int | None = None` is optional. Required parameters go into the schema's `required` list.

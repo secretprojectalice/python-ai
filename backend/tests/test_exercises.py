@@ -141,3 +141,15 @@ def test_check_without_tests_fails_fast_without_a_container(
         {"type": "done", "status": "failed"},
     ]
     assert sandbox.specs == []  # nothing was started
+
+
+def test_failure_details_show_the_end_of_the_report() -> None:
+    import xml.etree.ElementTree as ET
+
+    from app.runs import failure_details
+
+    report = "\n".join(f"line {i}" for i in range(100)) + "\nE   Differing items: a != b"
+    element = ET.fromstring(f'<failure message="first line only">{report}</failure>')
+    details = failure_details(element)
+    assert details.endswith("E   Differing items: a != b")
+    assert "line 0" not in details  # long reports are trimmed to their end
