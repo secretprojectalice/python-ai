@@ -15,7 +15,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Step 2: backend. Sub-steps: 2a data and profile/keys ✅ · 2b content and lesson/quiz APIs ✅ · 2c-1 sandbox and runs ✅ · 2c-2 exercise workflow ✅ · 2d-1 LLM proxy, tokens, traces, budget ✅ · 2d-2 gateway network, proxy port, end-to-end demo, cleanup ✅
 - [x] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel ✅
 - [x] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command ✅ · 4c Module 0 lesson plan ✅ · 4d Module 0 content: 0.0 + 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅
-- [ ] Step 5: Module 1
+- [ ] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c–5g lessons 1.1–1.4 and P1, one per commit
 
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
@@ -26,6 +26,8 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - Content: Markdown in `content/`. Exercises have `starter/`, `solution/`, `tests/` and recorded LLM fixtures.
 - Running project: a Research Assistant built up across modules. LangGraph from Module 6.
 - Default model: Haiku 5.5; Sonnet 5.5 for planning and multi-agent.
+- Runs get `AGENT_MODEL` (the profile's model) next to `ANTHROPIC_BASE_URL`/`ANTHROPIC_API_KEY`; checks get none of them.
+- LLM exercise fixtures are hand-written in the exact API format, not recorded (owner's choice: free, repeatable).
 
 ## Docs
 - [docs/sandbox.md](docs/sandbox.md): how the sandbox works (diagrams)
@@ -74,4 +76,5 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 - Endpoints that start background tasks must be `async def`, so they run on the event loop.
 - Open: the IDE flags 1 high-severity vulnerability in the `python:3.12-slim` base image; pin a patched digest.
 - TypeScript is pinned to 6.x because typescript-eslint doesn't support TS 7 yet.
+- The sandbox's `anthropic` 2.4.0 is built on `httpx2`: a fake client needs `anthropic.Anthropic(http_client=httpx2.Client(transport=httpx2.MockTransport(...)))`; an `httpx.Client` is rejected.
 - Starlette shows a deprecation warning recommending `httpx2` for TestClient. The owner decided to stay on `httpx` for now.

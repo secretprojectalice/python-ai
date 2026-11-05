@@ -130,9 +130,16 @@ def test_run_gets_token_and_proxy_url_not_real_key(
     assert env["ANTHROPIC_API_KEY"] != VALID_KEY and len(env["ANTHROPIC_API_KEY"]) > 30
 
 
+def test_run_gets_the_profile_model(client: TestClient, sandbox: FakeSandbox) -> None:
+    client.patch("/api/profile", json={"model": "claude-sonnet-5-5"})
+    client.post(RUNS, json={"mode": "run"})
+    assert sandbox.specs[0].env["AGENT_MODEL"] == "claude-sonnet-5-5"
+
+
 def test_check_runs_get_no_llm_access(client: TestClient, sandbox: FakeSandbox) -> None:
     client.post(RUNS, json={"mode": "check"})
     assert "ANTHROPIC_API_KEY" not in sandbox.specs[0].env
+    assert "AGENT_MODEL" not in sandbox.specs[0].env
 
 
 def test_proxy_swaps_token_for_real_key_and_records_trace(

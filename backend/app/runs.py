@@ -60,12 +60,14 @@ def build_spec(
     workspace: Path,
     out_dir: Path,
     llm_token: str | None = None,
+    model: str | None = None,
 ) -> RunSpec:
     if mode is RunMode.run:
-        env = {}
+        # The learner's model preference, read by exercise code like any other setting.
+        env = {"AGENT_MODEL": model} if model else {}
         if llm_token:
             # The SDK in the sandbox talks to our proxy with a run token, never the real key.
-            env = {
+            env |= {
                 "ANTHROPIC_BASE_URL": get_settings().sandbox_llm_base_url,
                 "ANTHROPIC_API_KEY": llm_token,
             }
@@ -145,6 +147,7 @@ class RunManager:
         exercise: ExerciseDef,
         mode: RunMode,
         workspace: Path,
+        model: str | None = None,
     ) -> str:
         run_id = uuid.uuid4().hex
         # Checks are deterministic (recorded fixtures), so only live runs get LLM access.
@@ -169,9 +172,8 @@ class RunManager:
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
             return run_id
-        spec = build_spec(
-            mode, exercise, workspace, get_settings().data_dir / "runs" / run_id, llm_token
-        )
+        out_dir = get_settings().data_dir / "runs" / run_id
+        spec = build_spec(mode, exercise, workspace, out_dir, llm_token, model)
         task = asyncio.create_task(self._execute(sandbox, run_id, mode, spec))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)

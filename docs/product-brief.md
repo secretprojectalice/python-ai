@@ -1,6 +1,6 @@
 # Product Brief — AI Agents in Python Learning Platform
 
-_Last updated: 2026-11-04_
+_Last updated: 2026-11-05_
 
 ## 1. Vision
 A web portal that teaches AI agent development in Python through a mixed, highly hands-on format: short readings → quizzes → in-browser coding → seeing your agent actually run (with traces).
@@ -36,6 +36,22 @@ Module → lessons (15–30 min) → each lesson: reading, 3–5 question quiz, 
 - Framework approach: from scratch with the raw Anthropic SDK first, LangGraph from M6.
 - Short Python tips appear inline wherever needed.
 - No separate capstone: the Research Assistant is built up across the whole course.
+
+### Lesson plans
+Each lesson: ~15 min reading with a "Why this matters for agents" box, 3–5 quiz questions, 1 exercise.
+
+**Module 0 (optional):** 0.0 Diagnostic (10 questions; 8+ correct suggests skipping to M1) · 0.1 Type hints and Pydantic · 0.2 Decorators · 0.3 async/await · 0.4 Generators and streaming · 0.5 HTTP, JSON and retries · 0.6 Config, secrets and tests.
+
+**Module 1:**
+| # | Lesson | Exercise |
+|---|---|---|
+| 1.1 | Your first call: Messages API, response anatomy (content blocks, `stop_reason`, `usage`), tokens and cost | `ask(client, question)`: text and usage; Run makes a real call |
+| 1.2 | Conversations and system prompts: the API is stateless, roles, system prompt | `Chat` class keeping history |
+| 1.3 | Controlling output: `max_tokens`, temperature, stop sequences, structured JSON validated with Pydantic | Extract a typed record, one retry on invalid JSON |
+| 1.4 | The agent loop: `tool_use` → `tool_result` → until `end_turn`, turn cap | `run_agent(client, task, tools)` with a calculator tool |
+| P1 | Research Assistant v1 | CLI assistant: system prompt, conversation, loop, turn and token budget, usage/cost summary |
+
+Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 
 ## 5. Key Features (MVP)
 - **Onboarding/profile:** enter Anthropic API key (validated, stored encrypted), optional Tavily key, model preference.
