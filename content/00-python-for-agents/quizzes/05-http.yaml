@@ -1,0 +1,49 @@
+questions:
+  - id: retryable
+    type: multi
+    prompt: "A tool's API call failed. Which failures are worth retrying? Select all that apply."
+    options:
+      - { id: a, text: "`503 Service Unavailable`" }
+      - { id: b, text: "`429 Too Many Requests`" }
+      - { id: c, text: "`401 Unauthorized`" }
+      - { id: d, text: "`httpx.ConnectError` (connection refused)" }
+      - { id: e, text: "`422 Unprocessable Entity`" }
+    correct: [a, b, d]
+    explanation: |
+      `503`, `429` and connection errors are temporary: the same request can succeed later. `401` (bad credentials) and `422` (invalid data) will fail the same way every time, so retrying only wastes time and quota.
+
+  - id: backoff
+    type: single
+    prompt: "Exponential backoff with `base_delay = 1` and 4 attempts that all fail. How long do you wait between them?"
+    options:
+      - { id: a, text: "1 s, 2 s, 4 s" }
+      - { id: b, text: "1 s, 1 s, 1 s" }
+      - { id: c, text: "1 s, 2 s, 3 s" }
+      - { id: d, text: "1 s, 2 s, 4 s, 8 s" }
+    correct: [a]
+    explanation: |
+      The wait doubles each time: 1, 2, 4. There are only 3 waits between 4 attempts; after the last attempt you give up instead of waiting.
+
+  - id: jitter
+    type: single
+    prompt: "Why add random jitter to the backoff delay?"
+    options:
+      - { id: a, text: "So that many clients that failed at the same moment don't all retry at the same moment" }
+      - { id: b, text: "To make each retry faster" }
+      - { id: c, text: "To hide retries from the server's rate limiter" }
+      - { id: d, text: "Because `time.sleep` can't sleep for exact durations" }
+    correct: [a]
+    explanation: |
+      When a server hiccups, thousands of clients fail together. With identical delays they'd all retry together and knock it over again. Jitter spreads the retries out.
+
+  - id: retry-after
+    type: single
+    prompt: "You get `429` with the header `Retry-After: 20`. Your backoff would wait 1 s. What should you do?"
+    options:
+      - { id: a, text: "Wait 20 s, as the server asks" }
+      - { id: b, text: "Wait 1 s, your backoff schedule decides" }
+      - { id: c, text: "Retry immediately; 429 is not a real error" }
+      - { id: d, text: "Give up; 429 means you're blocked" }
+    correct: [a]
+    explanation: |
+      `Retry-After` is the server telling you exactly when it will accept requests again. Retrying earlier just earns another `429` and uses up your attempts.
