@@ -1,0 +1,66 @@
+questions:
+  - id: lazy
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      def gen():
+          print("A")
+          yield 1
+          print("B")
+          yield 2
+
+      g = gen()
+      print("C")
+      print(next(g))
+      ```
+    options:
+      - { id: a, text: "C, then A, then 1" }
+      - { id: b, text: "A, then C, then 1" }
+      - { id: c, text: "A, then B, then C, then 1" }
+      - { id: d, text: "C, then 1" }
+    correct: [a]
+    explanation: |
+      Calling `gen()` runs nothing; it only creates the generator. `next(g)` runs the body up to the first `yield`: it prints `A`, then hands out `1`. `B` would print only on the next `next(g)`.
+
+  - id: single-use
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      chunks = (c.upper() for c in ["hel", "lo"])
+      print("".join(chunks))
+      print(len(list(chunks)))
+      ```
+    options:
+      - { id: a, text: "HELLO, then 0" }
+      - { id: b, text: "HELLO, then 2" }
+      - { id: c, text: "HELLO, then an error" }
+      - { id: d, text: "hello, then 2" }
+    correct: [a]
+    explanation: |
+      The first `join` consumes the generator. It's then exhausted, so `list(chunks)` is empty. To reuse streamed chunks, collect them into a list as they pass.
+
+  - id: why-stream
+    type: single
+    prompt: "Why do chat apps stream LLM responses instead of waiting for the whole answer?"
+    options:
+      - { id: a, text: "The user sees the first words in a fraction of a second instead of waiting for the full answer" }
+      - { id: b, text: "Streaming makes the model generate faster" }
+      - { id: c, text: "Streamed responses cost fewer tokens" }
+      - { id: d, text: "The API refuses long answers without streaming" }
+    correct: [a]
+    explanation: |
+      Total generation time and token cost are the same. Streaming improves **time to first token**: the answer appears as it's written, and your code can react to events (such as tool calls) early.
+
+  - id: async-for
+    type: single
+    prompt: "`async def events(): ... yield event` is an async generator. How do you consume it inside an `async def`?"
+    options:
+      - { id: a, text: "`async for event in events(): ...`" }
+      - { id: b, text: "`for event in await events(): ...`" }
+      - { id: c, text: "`for event in events(): ...`" }
+      - { id: d, text: "`await asyncio.gather(events())`" }
+    correct: [a]
+    explanation: |
+      An async generator is not awaitable and not a regular iterable. `async for` awaits each next item in turn, letting other tasks run while it waits for the network.
