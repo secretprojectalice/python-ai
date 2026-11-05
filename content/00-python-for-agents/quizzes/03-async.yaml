@@ -1,0 +1,63 @@
+questions:
+  - id: gather-order
+    type: predict_output
+    prompt: |
+      What does this print?
+      ```python
+      import asyncio
+
+      async def job(name, delay):
+          await asyncio.sleep(delay)
+          print(name)
+          return name
+
+      async def main():
+          results = await asyncio.gather(job("a", 0.2), job("b", 0.1))
+          print(results)
+
+      asyncio.run(main())
+      ```
+    options:
+      - { id: a, text: "b, then a, then ['a', 'b']" }
+      - { id: b, text: "a, then b, then ['a', 'b']" }
+      - { id: c, text: "b, then a, then ['b', 'a']" }
+      - { id: d, text: "a, then b, then ['b', 'a']" }
+    correct: [a]
+    explanation: |
+      Both jobs run concurrently, so `b` (0.1 s) finishes and prints first. `gather` still returns results in the order you **passed** the coroutines, so you can match each result to its tool call.
+
+  - id: blocking
+    type: single
+    prompt: "An async tool calls `time.sleep(2)` instead of `await asyncio.sleep(2)`. What happens when several tools run with `gather`?"
+    options:
+      - { id: a, text: "The whole event loop freezes for 2 s, so the other tools stop too" }
+      - { id: b, text: "Only that tool waits; the others keep running" }
+      - { id: c, text: "Python raises an error because sleep isn't awaited" }
+      - { id: d, text: "Nothing different: both sleeps behave the same" }
+    correct: [a]
+    explanation: |
+      `time.sleep` blocks the single thread running the event loop and never yields control, so no other coroutine can run during those 2 s. Use `await asyncio.sleep`, or `asyncio.to_thread` for blocking code you can't change.
+
+  - id: semaphore
+    type: single
+    prompt: "You have 10 tool calls, but the API allows at most 3 simultaneous requests. What do you use?"
+    options:
+      - { id: a, text: "An `asyncio.Semaphore(3)`, with `async with` around each call" }
+      - { id: b, text: "`asyncio.gather` with `return_exceptions=True`" }
+      - { id: c, text: "`asyncio.timeout(3)`" }
+      - { id: d, text: "Three separate `asyncio.run()` calls" }
+    correct: [a]
+    explanation: |
+      A semaphore with 3 permits lets at most 3 calls enter at once; the rest wait for a free permit. `gather` still starts all of them, and the semaphore paces them.
+
+  - id: timeout
+    type: single
+    prompt: "`await asyncio.wait_for(tool(), timeout=2)` where `tool()` needs 5 seconds. What happens?"
+    options:
+      - { id: a, text: "After ~2 s, `tool()` is cancelled and `TimeoutError` is raised" }
+      - { id: b, text: "It returns `None` after 2 s and `tool()` keeps running in the background" }
+      - { id: c, text: "It waits the full 5 s, then raises `TimeoutError`" }
+      - { id: d, text: "It returns the partial result available at 2 s" }
+    correct: [a]
+    explanation: |
+      On timeout, the awaited coroutine is cancelled (it receives `CancelledError`) and `TimeoutError` is raised to you. Catch it and turn it into a clear tool result like "timed out after 2 s".
