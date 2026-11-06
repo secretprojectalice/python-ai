@@ -16,6 +16,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel ✅
 - [x] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command ✅ · 4c Module 0 lesson plan ✅ · 4d Module 0 content: 0.0 + 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅
 - [x] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c lesson 1.1 ✅ · 5d lesson 1.2 ✅ · 5e lesson 1.3 ✅ · 5f lesson 1.4 ✅ · 5g project step P1 ✅
+- [ ] Step 6: Module 2. Sub-steps: 6a corpus · 6b Tavily through the proxy · 6c–6g lessons 2.1–2.5 · 6h project step P2
 
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
@@ -27,6 +28,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - Running project: a Research Assistant built up across modules. LangGraph from Module 6.
 - Default model: Haiku 5.5; Sonnet 5.5 for planning and multi-agent.
 - Runs get `AGENT_MODEL` (the profile's model) next to `ANTHROPIC_BASE_URL`/`ANTHROPIC_API_KEY`; checks get none of them.
+- Search: corpus mounted read-only at `/corpus`; Tavily via the platform proxy (`TAVILY_BASE_URL` + run token) when the profile has a key, corpus fallback otherwise, always announced to the learner (run-output notice + exercise page hint).
 - LLM exercise fixtures are hand-written in the exact API format, not recorded (owner's choice: free, repeatable).
 
 ## Docs

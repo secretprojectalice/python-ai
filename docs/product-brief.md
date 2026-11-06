@@ -1,6 +1,6 @@
 # Product Brief — AI Agents in Python Learning Platform
 
-_Last updated: 2026-11-05_
+_Last updated: 2026-11-06_
 
 ## 1. Vision
 A web portal that teaches AI agent development in Python through a mixed, highly hands-on format: short readings → quizzes → in-browser coding → seeing your agent actually run (with traces).
@@ -51,6 +51,18 @@ Each lesson: ~15 min reading with a "Why this matters for agents" box, 3–5 qui
 | 1.4 | The agent loop: `tool_use` → `tool_result` → until `end_turn`, turn cap | `run_agent(client, task, tools)` with a calculator tool |
 | P1 | Research Assistant v1 | CLI assistant: system prompt, conversation, loop, turn and token budget, usage/cost summary |
 
+**Module 2:**
+| # | Lesson | Exercise |
+|---|---|---|
+| 2.1 | Designing good tools: names, descriptions, input schemas, granularity, compact results, errors that tell the model what to do next | Rewrite 3 badly designed tools (specs and error messages tested) |
+| 2.2 | Tools from code, validated: schemas from type hints/Pydantic, validate before running, send validation errors back; `strict: true` | `@tool` decorator that builds the spec and validates input |
+| 2.3 | Parallel and slow tools: concurrent `tool_use` blocks with timeouts, results kept in order | Async loop running one turn's tool calls in parallel |
+| 2.4 | Search, then read: snippets with ids, a separate paginated reader, trimming large results; real web search with Tavily | `search` + `read_document` over the corpus; a Tavily search tool |
+| 2.5 | Hooks around tool calls: before (allow, block, approve, fix input) and after (trim, redact, log); the Agent SDK's `PreToolUse`/`PostToolUse` | `before_tool`/`after_tool` hooks in the loop |
+| P2 | Research Assistant v2 | Search + read tools (Tavily when a key is set, the corpus otherwise), answers cite sources, a result-trimming hook |
+
+Platform work first: **6a** a shared corpus (~25 original short articles on agent topics in `content/corpus/`, mounted read-only at `/corpus` in runs and checks; reused in M5). **6b** Tavily through the platform proxy: runs get `TAVILY_BASE_URL` and a run token as `TAVILY_API_KEY`; the proxy injects the learner's real key and records the call in the trace. Without a Tavily key these variables are absent and code falls back to the corpus, and the learner is told so explicitly: the platform prints a notice at the start of the run output ("No Tavily key on your profile: searching the bundled corpus. Add one on the Profile page.") for exercises that declare they use search, the exercise page shows the same hint, and the learner's own fallback code must say which source it used. Hidden tests fake Tavily with `httpx.MockTransport`.
+
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 
 ## 5. Key Features (MVP)
@@ -76,7 +88,7 @@ Browser (React SPA) ──HTTP/SSE─▶ FastAPI ──▶ Sandbox interface ─
 ```
 - The learner's key never reaches the browser or the sandbox.
 - `Sandbox` interface (`run(spec)` → streamed output events): local Docker now (one locked-down `docker run --rm` per run); hosted (e.g. E2B) can be swapped in when moving to the cloud. A warm container pool can be added behind the same interface if start latency is too high.
-- Search: bundled corpus + mock search by default; real Tavily search is optional (BYOK).
+- Search: a bundled corpus (`/corpus`) by default; real Tavily search through the platform proxy when the learner adds a Tavily key (BYOK; free tier 1,000 credits/month, basic search = 1 credit).
 
 ## 7. Tech Stack
 | Layer | Choice |
@@ -111,5 +123,6 @@ Small steps, each reviewed by the product owner on `main` before the next one st
 3. Frontend: onboarding, lesson reader, editor, quiz, trace panel — against the real API
 4. Module 0 content
 5. Module 1 content
+6. Module 2: corpus, Tavily proxy, lessons 2.1–2.5, P2
 
 Modules 2–10 follow iteratively after the owner's feedback.
