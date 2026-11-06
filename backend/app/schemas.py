@@ -244,6 +244,9 @@ class Exercise(ApiModel):
     kind: ExerciseKind
     entrypoint: str
     has_tests: bool = Field(description="False: only Run is available, there is nothing to Check")
+    uses_search: bool = Field(
+        description="Searches the web with Tavily, or the corpus without a key"
+    )
     status: ExerciseStatus
     attempts: int = Field(description="Completed check runs")
     failed_checks: int

@@ -28,4 +28,11 @@ describe("OutputPanel", () => {
     render(<OutputPanel run={{ ...idleRun, phase: "done", output: [{ stream: "stderr", text: "Traceback" }] }} />);
     expect(screen.getByText("Traceback")).toHaveClass("text-danger");
   });
+
+  it("shows platform warnings before the output", () => {
+    render(<OutputPanel run={{ ...running("results\n"), warnings: ["No Tavily key on your profile"] }} />);
+    const warning = screen.getByText(/No Tavily key/);
+    expect(warning).toHaveClass("text-warning");
+    expect(warning.compareDocumentPosition(screen.getByText("results"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });

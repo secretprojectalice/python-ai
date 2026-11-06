@@ -380,6 +380,11 @@ export interface components {
              * @description False: only Run is available, there is nothing to Check
              */
             hasTests: boolean;
+            /**
+             * Usessearch
+             * @description Searches the web with Tavily, or the corpus without a key
+             */
+            usesSearch: boolean;
             status: components["schemas"]["ExerciseStatus"];
             /**
              * Attempts

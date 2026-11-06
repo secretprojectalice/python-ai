@@ -16,6 +16,11 @@ export function OutputPanel({ run }: { run: RunState }) {
     );
   return (
     <pre className="h-full overflow-auto p-4 font-mono text-[13px] leading-5" aria-live="polite">
+      {run.warnings.map((w, i) => (
+        <span key={`w${i}`} className="block text-warning">
+          ⚠ {w}
+        </span>
+      ))}
       {run.output.map((chunk, i) => (
         <span key={i} className={cn(chunk.stream === "stderr" && "text-danger")}>
           {chunk.text}

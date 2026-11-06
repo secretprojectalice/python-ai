@@ -60,6 +60,7 @@ def get_exercise(
         kind=ExerciseKind(exercise.kind),
         entrypoint=exercise.entrypoint,
         has_tests=exercise.has_tests,
+        uses_search=exercise.uses_search,
         status=state,
         attempts=stats.attempts,
         failed_checks=stats.failed,

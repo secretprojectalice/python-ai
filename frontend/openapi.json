@@ -999,6 +999,11 @@
             "title": "Hastests",
             "description": "False: only Run is available, there is nothing to Check"
           },
+          "usesSearch": {
+            "type": "boolean",
+            "title": "Usessearch",
+            "description": "Searches the web with Tavily, or the corpus without a key"
+          },
           "status": {
             "$ref": "#/components/schemas/ExerciseStatus"
           },
@@ -1045,6 +1050,7 @@
           "kind",
           "entrypoint",
           "hasTests",
+          "usesSearch",
           "status",
           "attempts",
           "failedChecks",

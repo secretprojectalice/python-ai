@@ -4,7 +4,15 @@ import { ArrowLeft, Eye, FilePlus2, FlaskConical, Lightbulb, Loader2, Play, Rota
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Schemas } from "@/api/client";
-import { saveFiles, useExercise, useFiles, useResetWorkspace, useRevealSolution, useUnlockHint } from "@/api/hooks";
+import {
+  saveFiles,
+  useExercise,
+  useFiles,
+  useProfile,
+  useResetWorkspace,
+  useRevealSolution,
+  useUnlockHint,
+} from "@/api/hooks";
 import { Markdown } from "@/components/Markdown";
 import { StatusIcon } from "@/components/StatusIcon";
 import { Badge } from "@/components/ui/badge";
@@ -171,6 +179,7 @@ function Workspace(props: {
         </div>
         {ex.kind === "project_step" && <Badge>Research Assistant step</Badge>}
         <Markdown className="text-sm">{ex.markdown}</Markdown>
+        {ex.usesSearch && <SearchSourceNote />}
         <Hints exercise={ex} />
         {!ex.hasTests && (
           <p className="text-xs text-muted-foreground">Nothing to check here: run it and explore the output.</p>
@@ -388,4 +397,22 @@ function useIsDark(): boolean {
     return () => observer.disconnect();
   }, []);
   return dark;
+}
+
+/** Search exercises fall back to the bundled corpus without a Tavily key: say so up front. */
+function SearchSourceNote() {
+  const profile = useProfile();
+  if (!profile.data) return null;
+  const tavily = profile.data.keys.some((k) => k.provider === "tavily" && k.configured);
+  if (tavily)
+    return <p className="text-xs text-muted-foreground">Search uses Tavily with your key (1 credit per basic search).</p>;
+  return (
+    <p className="rounded-md border border-warning/50 p-3 text-xs">
+      No Tavily key on your profile: Run will search the bundled corpus instead of the web.{" "}
+      <Link to="/profile" className="underline">
+        Add a key
+      </Link>
+      .
+    </p>
+  );
 }

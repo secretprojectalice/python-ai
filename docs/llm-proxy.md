@@ -121,5 +121,5 @@ The same proxy relays web search, so your Tavily key stays out of the sandbox to
 | Run env | Only when your profile has a Tavily key: `TAVILY_BASE_URL=<gateway>/tavily` and `TAVILY_API_KEY=<run token>` (the same token as for Anthropic). Checks never get them |
 | Errors | Tavily's shape, `{"detail": {"error": "..."}}`. No Tavily key on the profile → `401` |
 | Trace | Each call is a span with `endpoint` `tavily_search` or `tavily_extract`, no model and `costUsd` 0: Tavily bills in its own credits (basic search 1, advanced 2), so they don't count toward the LLM budget |
-| No key | Exercises with `uses_search: true` get a `warning` at the start of the run: "No Tavily key on your profile: searching the bundled corpus. Add one on the Profile page." |
+| No key | Exercises with `uses_search: true` get a `warning` at the start of the run (shown above the Output, and in the Trace tab): "No Tavily key on your profile: searching the bundled corpus. Add one on the Profile page." The exercise page shows the same hint with a link to the profile, or "Search uses Tavily with your key" when one is set |
 | Key check | Saving a Tavily key calls `GET https://api.tavily.com/usage`; `401`/`403` rejects it |
