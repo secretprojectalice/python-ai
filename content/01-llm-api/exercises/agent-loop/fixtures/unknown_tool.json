@@ -1,0 +1,22 @@
+{
+  "id": "msg_01unknown_tool",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Gdp",
+      "name": "get_gdp",
+      "input": {
+        "country": "Ukraine"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 80
+  }
+}

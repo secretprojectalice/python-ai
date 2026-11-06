@@ -1,0 +1,22 @@
+{
+  "id": "msg_01again",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Again",
+      "name": "get_population",
+      "input": {
+        "country": "Ukraine"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 80
+  }
+}

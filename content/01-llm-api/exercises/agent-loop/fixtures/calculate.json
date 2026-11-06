@@ -1,0 +1,22 @@
+{
+  "id": "msg_01calculate",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Sum",
+      "name": "calculate",
+      "input": {
+        "expression": "37.0 + 36.6"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 80
+  }
+}

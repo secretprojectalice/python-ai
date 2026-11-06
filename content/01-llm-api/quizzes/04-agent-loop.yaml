@@ -1,0 +1,60 @@
+questions:
+  - id: next-request
+    type: single
+    prompt: "The response has `stop_reason: \"tool_use\"` with one `tool_use` block. What do you append to `messages` before the next call?"
+    options:
+      - { id: a, text: "An `assistant` message with `response.content` unchanged, then a `user` message with a `tool_result` for that block's id" }
+      - { id: b, text: "Only a `user` message with the tool's output as plain text" }
+      - { id: c, text: "An `assistant` message with just the text part of the response, then the tool result" }
+      - { id: d, text: "Nothing: the API remembers the pending tool call" }
+    correct: [a]
+    explanation: |
+      The API is stateless, so the history must contain the model's `tool_use` block, exactly as received, before the `tool_result` that refers to its id. Rebuilding the assistant turn from its text loses the `tool_use` and thinking blocks.
+
+  - id: parallel
+    type: single
+    prompt: "One response contains two `tool_use` blocks. How do you send the results?"
+    options:
+      - { id: a, text: "Both `tool_result` blocks in a single `user` message" }
+      - { id: b, text: "One `user` message per result, one after another" }
+      - { id: c, text: "Only the first result; the model will ask again for the second" }
+      - { id: d, text: "Call the API twice, once per result" }
+    correct: [a]
+    explanation: |
+      Every `tool_use` in a turn needs its `tool_result`, and they all go together in the next `user` message, each with its matching `tool_use_id`.
+
+  - id: tool-error
+    type: single
+    prompt: "A tool raises `ConnectionError` while the agent runs. What's the best way to handle it?"
+    options:
+      - { id: a, text: "Return a `tool_result` with the error message and `\"is_error\": true`, and keep looping" }
+      - { id: b, text: "Let the exception stop the agent" }
+      - { id: c, text: "Return an empty `tool_result`, so the model doesn't notice" }
+      - { id: d, text: "Skip the `tool_result` for that call" }
+    correct: [a]
+    explanation: |
+      The model can recover from a reported error: retry, use another tool, or explain the problem. A crash loses the whole run; an empty result invites the model to make something up; a missing result makes the next request invalid.
+
+  - id: max-turns
+    type: single
+    prompt: "Why should an agent loop always have a maximum number of turns?"
+    options:
+      - { id: a, text: "A model can keep calling tools without finishing, and every turn resends the growing history, so cost climbs fast" }
+      - { id: b, text: "The API rejects conversations longer than 10 turns" }
+      - { id: c, text: "Tools stop working after a few calls" }
+      - { id: d, text: "It makes the model answer faster" }
+    correct: [a]
+    explanation: |
+      The model decides how many steps it takes; your code decides how many it may take. A cap turns a runaway loop into a clear error instead of a large bill.
+
+  - id: untrusted
+    type: single
+    prompt: "A `calculate` tool receives `{\"expression\": \"...\"}` from the model. Why not implement it as `eval(expression)`?"
+    options:
+      - { id: a, text: "Tool inputs are model output, possibly influenced by text the agent read, and `eval` would run any Python code" }
+      - { id: b, text: "`eval` is too slow for agents" }
+      - { id: c, text: "The model always sends invalid Python" }
+      - { id: d, text: "`eval` can't handle decimal numbers" }
+    correct: [a]
+    explanation: |
+      Treat tool inputs like any untrusted user input. An expression such as `__import__('os').remove(...)` would run with your agent's permissions. Parse arithmetic yourself, or use a safe evaluator.

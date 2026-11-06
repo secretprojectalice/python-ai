@@ -1,0 +1,39 @@
+{
+  "id": "msg_01lookups",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "EqMBCkgIBxABGAIiQOq9d2hYlKp3VmXc"
+    },
+    {
+      "type": "text",
+      "text": "I'll look up both populations."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Ukraine",
+      "name": "get_population",
+      "input": {
+        "country": "Ukraine"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Poland",
+      "name": "get_population",
+      "input": {
+        "country": "Poland"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 80
+  }
+}
