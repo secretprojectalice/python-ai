@@ -111,3 +111,15 @@ Prices per million tokens (input / output / cache read): Haiku 5.5 $0.10 / $0.50
 
 ## 6. Budget
 `monthlyBudgetUsd` in the profile is a **soft** limit. When a call pushes this month's spend over it, the run gets one `warning` event. Calls are not blocked.
+
+## 7. Tavily search
+The same proxy relays web search, so your Tavily key stays out of the sandbox too.
+
+| | |
+|---|---|
+| Routes | `POST /tavily/search` and `POST /tavily/extract`, forwarded to `https://api.tavily.com/search` and `/extract` with `Authorization: Bearer <your real key>`. Bodies and responses are relayed unchanged |
+| Run env | Only when your profile has a Tavily key: `TAVILY_BASE_URL=<gateway>/tavily` and `TAVILY_API_KEY=<run token>` (the same token as for Anthropic). Checks never get them |
+| Errors | Tavily's shape, `{"detail": {"error": "..."}}`. No Tavily key on the profile → `401` |
+| Trace | Each call is a span with `endpoint` `tavily_search` or `tavily_extract`, no model and `costUsd` 0: Tavily bills in its own credits (basic search 1, advanced 2), so they don't count toward the LLM budget |
+| No key | Exercises with `uses_search: true` get a `warning` at the start of the run: "No Tavily key on your profile: searching the bundled corpus. Add one on the Profile page." |
+| Key check | Saving a Tavily key calls `GET https://api.tavily.com/usage`; `401`/`403` rejects it |

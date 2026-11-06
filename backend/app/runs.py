@@ -62,6 +62,7 @@ def build_spec(
     llm_token: str | None = None,
     model: str | None = None,
     corpus_dir: Path | None = None,
+    tavily: bool = False,
 ) -> RunSpec:
     # The shared article corpus, read-only, for search and retrieval exercises.
     corpus: dict[str, Path] = {"/corpus": corpus_dir} if corpus_dir else {}
@@ -75,6 +76,12 @@ def build_spec(
                 "ANTHROPIC_BASE_URL": get_settings().sandbox_llm_base_url,
                 "ANTHROPIC_API_KEY": llm_token,
             }
+            if tavily:
+                # Same token: the proxy swaps it for the learner's Tavily key.
+                env |= {
+                    "TAVILY_BASE_URL": f"{get_settings().sandbox_llm_base_url}/tavily",
+                    "TAVILY_API_KEY": llm_token,
+                }
         return RunSpec(
             command=["python", exercise.entrypoint],
             workspace=workspace,
@@ -106,6 +113,11 @@ def build_spec(
         env={"PYTHONPATH": "/workspace", "FIXTURES_DIR": "/check/fixtures", **corpus_env},
         timeout_s=exercise.timeout_s,
     )
+
+
+NO_TAVILY_NOTICE = (
+    "No Tavily key on your profile: searching the bundled corpus. Add one on the Profile page."
+)
 
 
 def hash_token(token: str) -> str:
@@ -154,6 +166,7 @@ class RunManager:
         workspace: Path,
         model: str | None = None,
         corpus_dir: Path | None = None,
+        tavily: bool = False,
     ) -> str:
         run_id = uuid.uuid4().hex
         # Checks are deterministic (recorded fixtures), so only live runs get LLM access.
@@ -179,14 +192,23 @@ class RunManager:
             task.add_done_callback(self._tasks.discard)
             return run_id
         out_dir = get_settings().data_dir / "runs" / run_id
-        spec = build_spec(mode, exercise, workspace, out_dir, llm_token, model, corpus_dir)
-        task = asyncio.create_task(self._execute(sandbox, run_id, mode, spec))
+        spec = build_spec(mode, exercise, workspace, out_dir, llm_token, model, corpus_dir, tavily)
+        notice = (
+            NO_TAVILY_NOTICE
+            if mode is RunMode.run and exercise.uses_search and not tavily
+            else None
+        )
+        task = asyncio.create_task(self._execute(sandbox, run_id, mode, spec, notice))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return run_id
 
-    async def _execute(self, sandbox: Sandbox, run_id: str, mode: RunMode, spec: RunSpec) -> None:
+    async def _execute(
+        self, sandbox: Sandbox, run_id: str, mode: RunMode, spec: RunSpec, notice: str | None = None
+    ) -> None:
         live = self.live[run_id]
+        if notice:
+            await live.publish(RunEvent(type="warning", text=notice))
         out_dir = get_settings().data_dir / "runs" / run_id
         out_dir.mkdir(parents=True, exist_ok=True)
         stdout: list[str] = []

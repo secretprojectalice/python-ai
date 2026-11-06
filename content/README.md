@@ -56,6 +56,7 @@ kind: project_step         # exercise (default) | project_step (running Research
 previous: m0-proj-1        # project_step only: step this one builds on
 entrypoint: agent.py       # file Run executes (default main.py)
 timeout_s: 120
+uses_search: true          # optional: Run warns when the learner has no Tavily key
 hints:                     # unlocked one by one
   - First hint
   - Second hint

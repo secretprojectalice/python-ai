@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path(__file__).resolve().parents[1] / "data"  # workspaces, run outputs
     sandbox_image: str = "platform-sandbox:dev"
     anthropic_api_url: str = "https://api.anthropic.com"  # upstream of the LLM proxy
+    tavily_api_url: str = "https://api.tavily.com"  # upstream of the proxy's /tavily routes
     # LLM proxy: its own port, served from the backend process (sandboxes reach only this).
     llm_proxy_enabled: bool = True
     llm_proxy_host: str = "127.0.0.1"

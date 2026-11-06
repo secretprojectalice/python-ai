@@ -58,6 +58,7 @@ class ExerciseDef(BaseModel):
     timeout_s: int = 120
     hints: list[str] = []
     previous: str | None = None  # project_step: the step whose result this one builds on
+    uses_search: bool = False  # Run warns when the learner has no Tavily key (corpus fallback)
     dir: Path  # exercises/<slug>/ with starter/, solution/, tests/, fixtures/
 
     @property

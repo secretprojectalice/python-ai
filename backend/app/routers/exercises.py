@@ -1,9 +1,11 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response, status
+from sqlalchemy import select
 
 from app.content import ExerciseDef
 from app.deps import CurrentUser, RunManagerDep, SandboxDep, SessionDep
+from app.models import ApiKey
 from app.progress import check_stats, ensure_workspace, get_progress, solution_unlocked
 from app.routers.course import CourseDep
 from app.schemas import (
@@ -11,6 +13,7 @@ from app.schemas import (
     ExerciseKind,
     ExerciseStatus,
     Hint,
+    Provider,
     RunCreate,
     RunRef,
     SolutionRequest,
@@ -160,7 +163,17 @@ async def start_run(
 ) -> RunRef:
     exercise = _get_exercise(course, exercise_id)
     workspace = ensure_workspace(session, user.id, exercise, course)
+    has_tavily = session.scalar(
+        select(ApiKey.id).where(ApiKey.user_id == user.id, ApiKey.provider == Provider.tavily.value)
+    )
     run_id = runs.start(
-        sandbox, user.id, exercise, body.mode, workspace, user.model, course.corpus_dir
+        sandbox,
+        user.id,
+        exercise,
+        body.mode,
+        workspace,
+        user.model,
+        course.corpus_dir,
+        tavily=has_tavily is not None,
     )
     return RunRef(run_id=run_id)

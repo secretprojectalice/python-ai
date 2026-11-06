@@ -1,7 +1,8 @@
 """LLM proxy: the only network endpoint learner code can reach.
 
-A separate ASGI app (own port in 2d-2) so sandboxes can never call the platform API itself.
+A separate ASGI app (own port) so sandboxes can never call the platform API itself.
 The sandbox sends a short-lived run token; the proxy swaps it for the learner's real key.
+Besides Anthropic, it relays Tavily search (`/tavily/search`, `/tavily/extract`).
 """
 
 import json
@@ -62,9 +63,10 @@ def _run_token(request: Request) -> str | None:
     return request.headers.get("x-api-key")
 
 
-async def _proxy(
-    endpoint: str, request: Request, session: Session, upstream: httpx.AsyncClient
-) -> Response:
+def _authorize(
+    request: Request, session: Session, provider: Provider
+) -> tuple[str, int, str] | str:
+    """(run id, user id, real key) for a live run's token, or an error message."""
     token = _run_token(request)
     run = (
         session.scalars(select(Run).where(Run.llm_token_hash == hash_token(token))).first()
@@ -72,18 +74,25 @@ async def _proxy(
         else None
     )
     if run is None or run.status not in (RunStatus.queued.value, RunStatus.running.value):
-        return _error(401, "authentication_error", "Invalid or expired run token.")
+        return "Invalid or expired run token."
     key_row = session.scalars(
-        select(ApiKey).where(
-            ApiKey.user_id == run.user_id, ApiKey.provider == Provider.anthropic.value
-        )
+        select(ApiKey).where(ApiKey.user_id == run.user_id, ApiKey.provider == provider.value)
     ).first()
     if key_row is None:
-        return _error(
-            401, "authentication_error", "No Anthropic API key in your profile. Add one first."
-        )
-    run_id, user_id = run.id, run.user_id
-    session.close()  # don't hold a DB connection during a long LLM call
+        name = "Anthropic" if provider is Provider.anthropic else "Tavily"
+        return f"No {name} API key in your profile. Add one first."
+    found = (run.id, run.user_id, crypto.decrypt(key_row.ciphertext))
+    session.close()  # don't hold a DB connection during a slow upstream call
+    return found
+
+
+async def _proxy(
+    endpoint: str, request: Request, session: Session, upstream: httpx.AsyncClient
+) -> Response:
+    found = _authorize(request, session, Provider.anthropic)
+    if isinstance(found, str):
+        return _error(401, "authentication_error", found)
+    run_id, user_id, real_key = found
 
     body = await request.body()
     try:
@@ -94,7 +103,7 @@ async def _proxy(
     streaming = bool(isinstance(payload, dict) and payload.get("stream"))
 
     headers = {h: v for h in FORWARD_HEADERS if (v := request.headers.get(h))}
-    headers["x-api-key"] = crypto.decrypt(key_row.ciphertext)
+    headers["x-api-key"] = real_key
     url = get_settings().anthropic_api_url.rstrip("/") + ENDPOINTS[endpoint]
     started_at, t0 = datetime.now(UTC), time.monotonic()
     upstream_response = await upstream.send(
@@ -149,3 +158,56 @@ async def messages(request: Request, session: SessionDep, upstream: Upstream) ->
 @proxy_app.post("/v1/messages/count_tokens")
 async def count_tokens(request: Request, session: SessionDep, upstream: Upstream) -> Response:
     return await _proxy("count_tokens", request, session, upstream)
+
+
+def _tavily_error(status: int, message: str) -> JSONResponse:
+    """Same shape as Tavily's own errors."""
+    return JSONResponse({"detail": {"error": message}}, status_code=status)
+
+
+async def _proxy_tavily(
+    endpoint: str, request: Request, session: Session, upstream: httpx.AsyncClient
+) -> Response:
+    found = _authorize(request, session, Provider.tavily)
+    if isinstance(found, str):
+        return _tavily_error(401, found)
+    run_id, user_id, real_key = found
+    body = await request.body()
+    try:
+        payload: dict[str, Any] | None = json.loads(body)
+    except ValueError:
+        payload = None
+    url = f"{get_settings().tavily_api_url.rstrip('/')}/{endpoint}"
+    headers = {"content-type": "application/json", "authorization": f"Bearer {real_key}"}
+    started_at, t0 = datetime.now(UTC), time.monotonic()
+    upstream_response = await upstream.post(url, headers=headers, content=body)
+    try:
+        parsed = upstream_response.json()
+    except ValueError:
+        parsed = None
+    await record_call(
+        run_id=run_id,
+        user_id=user_id,
+        endpoint=f"tavily_{endpoint}",
+        model=None,
+        started_at=started_at,
+        duration_ms=int((time.monotonic() - t0) * 1000),
+        status_code=upstream_response.status_code,
+        usage=Usage(),
+        request=payload if isinstance(payload, dict) else None,
+        response=parsed if isinstance(parsed, dict) else None,
+    )
+    out_headers = {h: v for h in RETURN_HEADERS if (v := upstream_response.headers.get(h))}
+    return Response(
+        upstream_response.content, status_code=upstream_response.status_code, headers=out_headers
+    )
+
+
+@proxy_app.post("/tavily/search")
+async def tavily_search(request: Request, session: SessionDep, upstream: Upstream) -> Response:
+    return await _proxy_tavily("search", request, session, upstream)
+
+
+@proxy_app.post("/tavily/extract")
+async def tavily_extract(request: Request, session: SessionDep, upstream: Upstream) -> Response:
+    return await _proxy_tavily("extract", request, session, upstream)

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.llm.pricing import Usage, cost_usd
 from app.llm.proxy import get_upstream, proxy_app
+from app.runs import NO_TAVILY_NOTICE
 from app.sandbox.base import RunSpec
 from tests.conftest import VALID_KEY
 from tests.fake_sandbox import FakeSandbox
@@ -27,6 +28,16 @@ JSON_RESPONSE = {
     "content": [{"type": "text", "text": "Hello!"}],
     "stop_reason": "end_turn",
     "usage": {"input_tokens": 100, "output_tokens": 20},
+}
+
+
+TAVILY_BODY = {"query": "agent memory", "max_results": 2}
+TAVILY_RESPONSE = {
+    "query": "agent memory",
+    "results": [
+        {"title": "Memory", "url": "https://example.com/m", "content": "...", "score": 0.9}
+    ],
+    "response_time": 0.5,
 }
 
 
@@ -69,6 +80,8 @@ class Upstream:
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if request.url.host == "api.tavily.com":
+            return httpx.Response(200, json=TAVILY_RESPONSE)
         if json.loads(request.content).get("stream"):
             # A real network stream: bytes content would be pre-read by httpx.
             return httpx.Response(
@@ -93,6 +106,7 @@ class Learner:
 
     body: dict[str, object] = field(default_factory=lambda: dict(BODY))
     token: str | None = None  # override to test bad tokens
+    path: str = "/v1/messages"
     responses: list[httpx.Response] = field(default_factory=list)
 
     async def __call__(self, spec: RunSpec) -> None:
@@ -101,7 +115,7 @@ class Learner:
             transport=httpx.ASGITransport(app=proxy_app), base_url="http://proxy"
         ) as proxy:
             response = await proxy.post(
-                "/v1/messages",
+                self.path,
                 json=self.body,
                 headers={"authorization": f"Bearer {token}", "anthropic-version": "2026-10-21"},
             )
@@ -239,3 +253,72 @@ def test_cost_rules() -> None:
     # Haiku long-prompt pricing above 100K prompt tokens
     assert cost_usd("claude-haiku-5-5", Usage(200_000, 0)) == pytest.approx(0.10)
     assert cost_usd("unknown-model", Usage(1, 1)) is None
+
+
+@pytest.fixture
+def with_tavily_key(client: TestClient) -> None:
+    client.put("/api/profile/keys/tavily", json={"key": "tvly-real-key"})
+
+
+def test_run_gets_tavily_settings_only_with_a_key(
+    client: TestClient, sandbox: FakeSandbox, with_key: None
+) -> None:
+    client.post(RUNS, json={"mode": "run"})
+    assert "TAVILY_API_KEY" not in sandbox.specs[0].env
+    client.put("/api/profile/keys/tavily", json={"key": "tvly-real-key"})
+    client.post(RUNS, json={"mode": "run"})
+    env = sandbox.specs[1].env
+    assert env["TAVILY_BASE_URL"] == "http://academy-llm-gateway-8001:8080/tavily"
+    assert env["TAVILY_API_KEY"] == env["ANTHROPIC_API_KEY"]  # the run token, not the real key
+    client.post(RUNS, json={"mode": "check"})
+    assert "TAVILY_API_KEY" not in sandbox.specs[2].env
+
+
+def test_tavily_search_swaps_token_and_records_trace(
+    client: TestClient,
+    sandbox: FakeSandbox,
+    upstream: Upstream,
+    with_key: None,
+    with_tavily_key: None,
+) -> None:
+    learner = Learner(body=TAVILY_BODY, path="/tavily/search")
+    run_id, events = _run(client, sandbox, learner)
+
+    assert learner.responses[0].status_code == 200
+    assert learner.responses[0].json() == TAVILY_RESPONSE
+    sent = upstream.requests[0]
+    assert sent.url == "https://api.tavily.com/search"
+    assert sent.headers["authorization"] == "Bearer tvly-real-key"
+    assert json.loads(sent.content) == TAVILY_BODY
+
+    span = next(e["span"] for e in events if e["type"] == "trace")
+    assert (span["endpoint"], span.get("model"), span["costUsd"]) == ("tavily_search", None, 0.0)
+    assert span["response"]["results"][0]["title"] == "Memory"
+    assert client.get("/api/profile").json()["monthSpendUsd"] == 0  # Tavily bills separately
+    assert client.get(f"/api/runs/{run_id}").json()["totals"]["llmCalls"] == 1
+
+
+def test_tavily_without_a_key(
+    client: TestClient, sandbox: FakeSandbox, upstream: Upstream, with_key: None
+) -> None:
+    learner = Learner(body=TAVILY_BODY, path="/tavily/extract")
+    _run(client, sandbox, learner)
+    assert learner.responses[0].status_code == 401
+    assert "No Tavily API key" in learner.responses[0].json()["detail"]["error"]
+    assert upstream.requests == []
+
+
+def test_search_exercise_warns_without_a_tavily_key(
+    client: TestClient, sandbox: FakeSandbox, with_key: None
+) -> None:
+    from app.content import get_course
+
+    exercise = get_course().exercise("m0-hello")
+    assert exercise is not None
+    exercise.uses_search = True
+    _, events = _run(client, sandbox, Learner())
+    assert events[0] == {"type": "warning", "text": NO_TAVILY_NOTICE}
+
+    client.put("/api/profile/keys/tavily", json={"key": "tvly-real-key"})
+    _, events = _run(client, sandbox, Learner())
+    assert not [e for e in events if e["type"] == "warning"]
