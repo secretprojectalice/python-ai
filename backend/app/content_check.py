@@ -50,7 +50,7 @@ def layers(course: Course, exercise: ExerciseDef, *, with_solution: bool) -> lis
 
 
 async def _run_check(
-    sandbox: Sandbox, exercise: ExerciseDef, workspace_layers: list[Path]
+    sandbox: Sandbox, course: Course, exercise: ExerciseDef, workspace_layers: list[Path]
 ) -> tuple[bool, str]:
     """Run the hidden tests on a fresh workspace. Returns (all passed, short summary)."""
     with tempfile.TemporaryDirectory(prefix="content-check-") as tmp:
@@ -59,7 +59,9 @@ async def _run_check(
         out.mkdir()
         stderr: list[str] = []
         exit_event = Exit(code=None)
-        async for event in sandbox.run(build_spec(RunMode.check, exercise, workspace, out)):
+        async for event in sandbox.run(
+            build_spec(RunMode.check, exercise, workspace, out, corpus_dir=course.corpus_dir)
+        ):
             if isinstance(event, Output) and event.stream == "stderr":
                 stderr.append(event.text)
             elif isinstance(event, Exit):
@@ -84,10 +86,10 @@ async def check_exercise(sandbox: Sandbox, course: Course, exercise: ExerciseDef
         return report
 
     starter_ok, starter_summary = await _run_check(
-        sandbox, exercise, layers(course, exercise, with_solution=False)
+        sandbox, course, exercise, layers(course, exercise, with_solution=False)
     )
     solution_ok, solution_summary = await _run_check(
-        sandbox, exercise, layers(course, exercise, with_solution=True)
+        sandbox, course, exercise, layers(course, exercise, with_solution=True)
     )
     if starter_ok:
         report.problems.append(f"starter already passes the tests ({starter_summary})")
@@ -130,6 +132,11 @@ def main() -> int:
     reports = asyncio.run(check_course(course, sandbox))
 
     print(f"Content check: {content_dir}\n")
+    corpus_ok = bool(course.corpus)
+    if corpus_ok:
+        print(f"✓ corpus: {len(course.corpus)} articles\n")
+    else:
+        print("✗ corpus\n    problem: no corpus/ folder (search exercises need it)\n")
     for r in reports:
         print(f"{'✓' if r.ok else '✗'} {r.exercise_id}")
         for line in r.problems:
@@ -138,7 +145,7 @@ def main() -> int:
             print(f"    {line}")
     failed = [r for r in reports if not r.ok]
     print(f"\n{len(reports) - len(failed)}/{len(reports)} exercises OK")
-    return 1 if failed else 0
+    return 1 if failed or not corpus_ok else 0
 
 
 if __name__ == "__main__":

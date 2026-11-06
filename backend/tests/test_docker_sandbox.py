@@ -122,3 +122,32 @@ def test_missing_mount_source_is_refused_not_created(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         _run(spec)
     assert not missing.exists()
+
+
+def test_corpus_is_readable_but_read_only(tmp_path: Path) -> None:
+    from app.content import load_course
+    from app.runs import build_spec
+    from app.schemas import RunMode
+    from tests.conftest import FIXTURE_CONTENT
+
+    course = load_course(FIXTURE_CONTENT)
+    exercise = course.exercise("m0-hello")
+    assert exercise is not None
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "main.py").write_text(
+        "import os, pathlib\n"
+        "root = pathlib.Path(os.environ['CORPUS_DIR'])\n"
+        "print(sorted(p.name for p in root.iterdir()))\n"
+        "try:\n"
+        "    (root / 'new.md').write_text('x')\n"
+        "except OSError:\n"
+        "    print('read-only')\n"
+    )
+    spec = build_spec(
+        RunMode.run, exercise, workspace, tmp_path / "out", corpus_dir=course.corpus_dir
+    )
+    events = _run(spec)
+    out = "".join(e.text for e in events if isinstance(e, Output))
+    assert "['agent-loop.md', 'tool-design.md']" in out
+    assert "read-only" in out

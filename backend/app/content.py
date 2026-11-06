@@ -1,5 +1,6 @@
 """Loads and validates course content from the `content/` directory (see content/README.md)."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -101,8 +102,22 @@ class ModuleDef(BaseModel):
     exercises: list[ExerciseDef] = []
 
 
+CORPUS_ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+
+
+class CorpusDoc(BaseModel):
+    """One article of the shared corpus: content/corpus/<id>.md, mounted read-only at /corpus."""
+
+    id: str  # the filename stem
+    title: str
+    tags: list[str] = []
+    markdown: str
+
+
 class Course(BaseModel):
     modules: list[ModuleDef]
+    corpus_dir: Path | None = None
+    corpus: list[CorpusDoc] = []
 
     @property
     def lessons(self) -> list[LessonDef]:
@@ -168,6 +183,23 @@ def _load_module(module_dir: Path) -> ModuleDef:
     return module
 
 
+def load_corpus(corpus_dir: Path) -> list[CorpusDoc]:
+    docs = []
+    for path in sorted(corpus_dir.glob("*.md")):
+        if not CORPUS_ID.fullmatch(path.stem):
+            raise ContentError(f"{path}: corpus file names must be lowercase-with-dashes")
+        meta, body = _read_frontmatter(path)
+        if not body:
+            raise ContentError(f"{path}: empty article")
+        try:
+            docs.append(CorpusDoc(**meta, id=path.stem, markdown=body))
+        except ValidationError as e:
+            raise ContentError(f"{path}: {e}") from e
+    if not docs:
+        raise ContentError(f"{corpus_dir}: the corpus has no articles")
+    return docs
+
+
 def load_course(content_dir: Path) -> Course:
     modules: list[ModuleDef] = []
     for module_dir in sorted(p for p in content_dir.iterdir() if (p / "module.md").exists()):
@@ -191,7 +223,10 @@ def load_course(content_dir: Path) -> Course:
         prev = all_exercises.get(ex.previous)
         if ex.kind != "project_step" or prev is None or prev.kind != "project_step":
             raise ContentError(f"{ex.id}: 'previous' must link two existing project steps")
-    return Course(modules=modules)
+    corpus_dir = content_dir / "corpus"
+    if not corpus_dir.is_dir():
+        return Course(modules=modules)
+    return Course(modules=modules, corpus_dir=corpus_dir, corpus=load_corpus(corpus_dir))
 
 
 @lru_cache

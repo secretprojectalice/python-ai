@@ -61,10 +61,14 @@ def build_spec(
     out_dir: Path,
     llm_token: str | None = None,
     model: str | None = None,
+    corpus_dir: Path | None = None,
 ) -> RunSpec:
+    # The shared article corpus, read-only, for search and retrieval exercises.
+    corpus: dict[str, Path] = {"/corpus": corpus_dir} if corpus_dir else {}
+    corpus_env = {"CORPUS_DIR": "/corpus"} if corpus_dir else {}
     if mode is RunMode.run:
         # The learner's model preference, read by exercise code like any other setting.
-        env = {"AGENT_MODEL": model} if model else {}
+        env = corpus_env | ({"AGENT_MODEL": model} if model else {})
         if llm_token:
             # The SDK in the sandbox talks to our proxy with a run token, never the real key.
             env |= {
@@ -74,11 +78,12 @@ def build_spec(
         return RunSpec(
             command=["python", exercise.entrypoint],
             workspace=workspace,
+            extra_dirs=corpus,
             env=env,
             timeout_s=exercise.timeout_s,
             network="llm" if llm_token else "none",
         )
-    extra = {"/check/tests": exercise.tests_dir}
+    extra = {"/check/tests": exercise.tests_dir, **corpus}
     if exercise.fixtures_dir.is_dir():
         extra["/check/fixtures"] = exercise.fixtures_dir
     return RunSpec(
@@ -98,7 +103,7 @@ def build_spec(
         workspace_writable=False,  # checks must not alter the learner's files
         extra_dirs=extra,
         output_dir=out_dir,
-        env={"PYTHONPATH": "/workspace", "FIXTURES_DIR": "/check/fixtures"},
+        env={"PYTHONPATH": "/workspace", "FIXTURES_DIR": "/check/fixtures", **corpus_env},
         timeout_s=exercise.timeout_s,
     )
 
@@ -148,6 +153,7 @@ class RunManager:
         mode: RunMode,
         workspace: Path,
         model: str | None = None,
+        corpus_dir: Path | None = None,
     ) -> str:
         run_id = uuid.uuid4().hex
         # Checks are deterministic (recorded fixtures), so only live runs get LLM access.
@@ -173,7 +179,7 @@ class RunManager:
             task.add_done_callback(self._tasks.discard)
             return run_id
         out_dir = get_settings().data_dir / "runs" / run_id
-        spec = build_spec(mode, exercise, workspace, out_dir, llm_token, model)
+        spec = build_spec(mode, exercise, workspace, out_dir, llm_token, model, corpus_dir)
         task = asyncio.create_task(self._execute(sandbox, run_id, mode, spec))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)

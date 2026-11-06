@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.sandbox.base import Exit, Output
+from tests.conftest import FIXTURE_CONTENT
 from tests.fake_sandbox import FakeSandbox
 
 FILES = "/api/exercises/m0-hello/files"
@@ -153,3 +154,14 @@ def test_failure_details_show_the_end_of_the_report() -> None:
     details = failure_details(element)
     assert details.endswith("E   Differing items: a != b")
     assert "line 0" not in details  # long reports are trimmed to their end
+
+
+@pytest.mark.parametrize("mode", ["run", "check"])
+def test_runs_and_checks_get_the_corpus(
+    client: TestClient, sandbox: FakeSandbox, mode: str
+) -> None:
+    sandbox.junit = '<testsuite><testcase name="test_ok"/></testsuite>'
+    _events(client, _start(client, mode))
+    spec = sandbox.specs[0]
+    assert spec.extra_dirs["/corpus"] == FIXTURE_CONTENT / "corpus"
+    assert spec.env["CORPUS_DIR"] == "/corpus"

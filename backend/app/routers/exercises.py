@@ -160,5 +160,7 @@ async def start_run(
 ) -> RunRef:
     exercise = _get_exercise(course, exercise_id)
     workspace = ensure_workspace(session, user.id, exercise, course)
-    run_id = runs.start(sandbox, user.id, exercise, body.mode, workspace, user.model)
+    run_id = runs.start(
+        sandbox, user.id, exercise, body.mode, workspace, user.model, course.corpus_dir
+    )
     return RunRef(run_id=run_id)

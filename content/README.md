@@ -15,9 +15,14 @@ content/
         solution/              # reference; hidden until pass / N fails / give up
         tests/                 # hidden pytest tests
         fixtures/              # recorded LLM responses for deterministic tests
+  corpus/
+    <doc-id>.md                # shared articles; frontmatter: title, tags[]; mounted read-only at /corpus
 ```
 
 Content check: tests must pass against `solution/` and fail against `starter/`. Run it with `cd backend && uv run python -m app.content_check`.
+
+## Corpus
+Short original articles on agent topics, used by search (Module 2) and retrieval (Module 5) exercises. The file name is the document id (`lowercase-with-dashes`). Every Run and Check mounts the folder read-only at `/corpus` and sets `CORPUS_DIR=/corpus`. Hidden tests that rely on it should assert on stable facts (ids, titles), not on exact wording, so articles can be edited.
 
 ## Conventions
 - Modules sorted by `order`; lessons by filename prefix (`01-`, `02-`, ...).
