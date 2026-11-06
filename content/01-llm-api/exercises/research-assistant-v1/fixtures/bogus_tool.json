@@ -1,0 +1,22 @@
+{
+  "id": "msg_01bogus_tool",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Bogus",
+      "name": "search_web",
+      "input": {
+        "query": "agent memory"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1200,
+    "output_tokens": 150
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "msg_01save",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "EqQBCkgIBxABGAIiQJm4Xc7tLpRw"
+    },
+    {
+      "type": "text",
+      "text": "Agents have working, episodic, semantic and procedural memory. I'll save that."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Save",
+      "name": "save_note",
+      "input": {
+        "title": "Agent memory types",
+        "text": "Working (context), episodic (past events), semantic (facts), procedural (skills)."
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1200,
+    "output_tokens": 150
+  }
+}

@@ -1,0 +1,36 @@
+questions:
+  - id: budget-when
+    type: single
+    prompt: "When should an agent check its spending budget?"
+    options:
+      - { id: a, text: "Before each model call, so it never starts a call it can't afford" }
+      - { id: b, text: "After each model call, to report the cost" }
+      - { id: c, text: "Once, at the start of the session" }
+      - { id: d, text: "Only when the user asks" }
+    correct: [a]
+    explanation: |
+      Once a call is sent, the tokens are spent. Checking before each call is the only way to stop before going over; reporting afterwards is still useful, but it can't prevent anything.
+
+  - id: rollback
+    type: single
+    prompt: "A question fails after the model asked for a tool but before the result was sent. Why roll the history back?"
+    options:
+      - { id: a, text: "Otherwise the history ends with a `tool_use` that has no `tool_result`, and every later request is invalid" }
+      - { id: b, text: "To get a refund for the failed call's tokens" }
+      - { id: c, text: "The API deletes the conversation after an error anyway" }
+      - { id: d, text: "To clear the system prompt" }
+    correct: [a]
+    explanation: |
+      A dangling `tool_use` breaks the conversation for good. Rolling back to the checkpoint before the question keeps the history valid; the tokens already used stay counted.
+
+  - id: session-memory
+    type: single
+    prompt: "Why can the assistant answer \"What did we note so far?\" in v1?"
+    options:
+      - { id: a, text: "It sends the whole session's history, including earlier tool calls and results, with every request" }
+      - { id: b, text: "The model remembers earlier calls made with the same API key" }
+      - { id: c, text: "The notebook tool sends the notes to Anthropic" }
+      - { id: d, text: "It can't; v1 has no memory" }
+    correct: [a]
+    explanation: |
+      The model only knows what each request contains. Keeping one history across questions gives the assistant session memory; Module 4 adds memory that outlives the session.
