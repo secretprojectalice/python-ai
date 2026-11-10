@@ -16,7 +16,7 @@ Learning platform for AI agent development in Python. The source of truth is [do
 - [x] Step 3: frontend. Sub-steps: 3a shell, onboarding, lesson reader, quiz, dev tools ✅ · 3b exercise page: editor, runs, tests, trace panel ✅
 - [x] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command ✅ · 4c Module 0 lesson plan ✅ · 4d Module 0 content: 0.0 + 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅
 - [x] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c lesson 1.1 ✅ · 5d lesson 1.2 ✅ · 5e lesson 1.3 ✅ · 5f lesson 1.4 ✅ · 5g project step P1 ✅
-- [ ] Step 6: Module 2. Sub-steps: 6a corpus ✅ · 6b-1 Tavily through the proxy (backend) ✅ · 6b-2 no-key hint on the exercise page ✅ · 6c–6g lessons 2.1–2.5 · 6h project step P2
+- [ ] Step 6: Module 2. Sub-steps: 6a corpus ✅ · 6b-1 Tavily through the proxy (backend) ✅ · 6b-2 no-key hint on the exercise page ✅ · 6c lesson 2.1 ✅ · 6d–6g lessons 2.2–2.5 · 6h project step P2
 
 ## Key decisions (summary)
 - MVP: self-study, single implicit user (`users.role` reserved for mentor mode later).
@@ -51,7 +51,7 @@ Profile decisions: models come from a fixed catalog (`GET /models`, `app/catalog
 
 ## Gotchas
 - Quiz options are shuffled server-side per learner and question (`shuffled_options`, stable across visits), so authoring order doesn't matter. Never write options that refer to their position ("all of the above").
-- Starter convention (owner's choice): each stub has a `# TODO:` describing the task, then `raise NotImplementedError`. Exception: code that runs at import time (e.g. a decorator body) returns a placeholder with a comment explaining why, because raising there stops pytest from collecting the tests (one collection error instead of per-test feedback).
+- Starter convention (owner's choice): each stub has a `# TODO:` describing the task, then `raise NotImplementedError`. Exception: "rewrite" exercises (e.g. m2-tool-design) start from working but badly designed code, with `# TODO:` comments saying what to change. Another exception: code that runs at import time (e.g. a decorator body) returns a placeholder with a comment explaining why, because raising there stops pytest from collecting the tests (one collection error instead of per-test feedback).
 - Components that copy query data into local state at mount (Quiz, the exercise Workspace) see whatever is cached at that moment. Either keep the cache current (`setQueryData` on mutation success, as in `useAnswerQuiz`; `removeQueries` after bulk changes, as in `useResetProgress`) or wait for this visit's fetch (`isFetchedAfterMount`, as in `ExercisePage`).
 - Monaco must stay uncontrolled: `defaultValue` plus `onChange`. Passing `value` back on each keystroke makes the cursor jump to the end. Models are per path, so paths carry a per-visit prefix, and that visit's models are disposed on leave.
 - `saveFiles` calls are serialised, and `useFiles` waits for them, so a quick leave-and-return never reads files older than the last save.

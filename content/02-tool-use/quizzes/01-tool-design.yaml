@@ -1,0 +1,61 @@
+questions:
+  - id: what-model-sees
+    type: single
+    prompt: "Which parts of a tool does the model use to decide when and how to call it?"
+    options:
+      - { id: a, text: "Its name, description and input schema" }
+      - { id: b, text: "Its name and the source code of the function" }
+      - { id: c, text: "The function's docstring and type hints, read directly from your Python file" }
+      - { id: d, text: "Only the input schema; descriptions are for human readers" }
+    correct: [a]
+    explanation: |
+      The API sends only the tool definition: name, description and input schema. Your code, docstrings and type hints stay on your machine unless you copy them into the definition (which lesson 2.2 automates).
+
+  - id: better-description
+    type: single
+    prompt: "Which description helps the model most?"
+    options:
+      - { id: a, text: "\"Get a forecast. Returns one line per day: date, min/max in °C, rain chance. Use this when the user asks about weather in the next 7 days; for past weather use get_weather_history.\"" }
+      - { id: b, text: "\"Weather tool.\"" }
+      - { id: c, text: "\"Calls the OpenWeather API v3 /forecast endpoint with our account key and caches the JSON for 10 minutes.\"" }
+      - { id: d, text: "\"IMPORTANT!!! ALWAYS use this tool. NEVER answer weather questions without it.\"" }
+    correct: [a]
+    explanation: |
+      It says what the tool returns, when to use it, and which tool to use instead for a related case. Implementation details (endpoint, caching) don't help the model choose, and shouting doesn't replace a clear trigger.
+
+  - id: bad-results
+    type: multi
+    prompt: "A search tool returns the full JSON row of every match. Which changes make the results better for the model? Select all that apply."
+    options:
+      - { id: a, text: "Return one short line per match with the id needed for a follow-up call" }
+      - { id: b, text: "Drop internal fields such as `_row` and `_source`" }
+      - { id: c, text: "Cut long text and mark the cut, e.g. `... [truncated]`" }
+      - { id: d, text: "Return the results as one long string without line breaks, to save tokens" }
+      - { id: e, text: "Raise an error when nothing matches" }
+    correct: [a, b, c]
+    explanation: |
+      Compact, readable results with ids keep the context small and the next step obvious. Removing line breaks makes results harder to read for almost no saving. An empty result is a valid answer: return a message that suggests what to try next, rather than an error.
+
+  - id: actionable-error
+    type: single
+    prompt: "The model called `get_paper` with `paper_id: \"17\"`, which doesn't exist. What should the tool result be?"
+    options:
+      - { id: a, text: "`No paper with id '17'. Use search_papers to find paper ids.` with `is_error: true`" }
+      - { id: b, text: "`Error` with `is_error: true`" }
+      - { id: c, text: "The Python traceback, so the model sees exactly what failed" }
+      - { id: d, text: "An empty string, so the model doesn't get confused" }
+    correct: [a]
+    explanation: |
+      The message names the problem and the next step, so the model can recover on its next turn. A bare "Error" or a traceback leaves it guessing, and an empty result looks like success.
+
+  - id: granularity
+    type: single
+    prompt: "Your app's notes API has `create`, `read`, `update`, `delete` and `list`. How should you expose it to an agent that only needs to save findings and look them up later?"
+    options:
+      - { id: a, text: "Two tools, `save_note` and `list_notes`, matching what the agent actually does" }
+      - { id: b, text: "One tool per endpoint, all five, so the agent has every option" }
+      - { id: c, text: "One `notes` tool with an `action` parameter that takes any of the five values" }
+      - { id: d, text: "No tools: put all notes into the system prompt instead" }
+    correct: [a]
+    explanation: |
+      Design tools around the agent's tasks, not your API's endpoints. Fewer, well-named tools mean fewer wrong choices and fewer definition tokens on every call. A single tool with a mode parameter hides the choice inside an input.
