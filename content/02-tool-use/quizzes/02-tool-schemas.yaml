@@ -1,0 +1,61 @@
+questions:
+  - id: optional-int
+    type: single
+    prompt: "A tool function has the parameter `limit: int | None = None`. What does its JSON Schema look like?"
+    options:
+      - { id: a, text: "`{\"anyOf\": [{\"type\": \"integer\"}, {\"type\": \"null\"}], \"default\": null}`, not in `required`" }
+      - { id: b, text: "`{\"type\": \"integer\"}`, listed in `required`" }
+      - { id: c, text: "`{\"type\": \"integer\", \"optional\": true}`" }
+      - { id: d, text: "It is left out of the schema, because it has a default" }
+    correct: [a]
+    explanation: |
+      `int | None` becomes a union of integer and null, and the default makes it optional, so it's not in `required`. JSON Schema has no `optional` keyword; optional means "not listed in `required`".
+
+  - id: strict-guarantee
+    type: single
+    prompt: "A tool has `\"strict\": true`. What does the API guarantee about the model's input?"
+    options:
+      - { id: a, text: "It matches the schema: correct types, required fields present, no extra fields" }
+      - { id: b, text: "The values are correct for the task, for example an id that really exists" }
+      - { id: c, text: "The model will always call this tool" }
+      - { id: d, text: "Numbers stay within the `minimum` and `maximum` in the schema" }
+    correct: [a]
+    explanation: |
+      Strict mode guarantees the shape. It can't know whether a paper id exists, it doesn't force a call (use `auto` and ask in the prompt), and it doesn't support `minimum`/`maximum` at all: a raw schema with them is rejected with a `400`.
+
+  - id: ranges
+    type: single
+    prompt: "`limit` must be between 1 and 10, and the tool uses `strict: true`. Where does that rule go?"
+    options:
+      - { id: a, text: "Validate it in code before the function runs, and say \"1 to 10\" in the parameter's description" }
+      - { id: b, text: "`\"minimum\": 1, \"maximum\": 10` in the schema; strict mode enforces it" }
+      - { id: c, text: "Nowhere: with strict mode the model never sends a bad value" }
+      - { id: d, text: "In the system prompt only" }
+    correct: [a]
+    explanation: |
+      Strict schemas can't contain ranges, so your validation enforces them, and the description tells the model about them up front. The SDK's structured-output helpers do the same: they move such constraints into the description and check them client-side.
+
+  - id: invalid-input
+    type: single
+    prompt: "The model calls `search` with `{\"query\": \"memory\", \"limit\": \"five\"}`. What should your loop do?"
+    options:
+      - { id: a, text: "Skip the function and return an `is_error` result such as `limit: Input should be a valid integer ... Fix the input and call the tool again.`" }
+      - { id: b, text: "Call the function anyway and let it fail with whatever exception it raises" }
+      - { id: c, text: "Stop the agent with an exception; the model is broken" }
+      - { id: d, text: "Replace `limit` with the default and run the search without telling the model" }
+    correct: [a]
+    explanation: |
+      Validation errors are feedback, like in lesson 1.3: name the field and what's expected, and the model usually fixes the input on its next turn. Silently replacing values hides the mistake and can give an answer to a different question.
+
+  - id: why-generate
+    type: multi
+    prompt: "Why generate tool schemas from the function's type hints and docstring? Select all that apply."
+    options:
+      - { id: a, text: "The schema can't drift away from the function's real signature" }
+      - { id: b, text: "The same model that produces the schema can validate the input" }
+      - { id: c, text: "Docstrings are written next to the code, so descriptions get updated with it" }
+      - { id: d, text: "Generated schemas let the model see your function's source code" }
+      - { id: e, text: "Generated schemas don't count toward input tokens" }
+    correct: [a, b, c]
+    explanation: |
+      One source of truth for signature, schema and validation. The model still sees only the name, description and schema, and those are sent (and billed) on every call however they were produced.
