@@ -56,7 +56,7 @@ Each lesson: ~15 min reading with a "Why this matters for agents" box, 3–5 qui
 |---|---|---|
 | 2.1 | Designing good tools: names, descriptions, input schemas, granularity, compact results, errors that tell the model what to do next | Rewrite 3 badly designed tools (specs and error messages tested) |
 | 2.2 | Tools from code, validated: schemas from type hints/Pydantic, validate before running, send validation errors back; `strict: true` | `@tool` decorator that builds the spec and validates input |
-| 2.3 | Parallel and slow tools: concurrent `tool_use` blocks with timeouts, results kept in order | Async loop running one turn's tool calls in parallel |
+| 2.3 | Parallel tool calls in an agent (builds on 0.3, no repeats): which calls may overlap (reads together, writes alone, in the model's order), a `read_only` flag with "write" as the safe default, timeouts for reads only, `disable_parallel_tool_use`, `AsyncAnthropic`, start/check jobs for minute-long work | `plan_batches` + `run_turn` in an async agent loop |
 | 2.4 | Search, then read: snippets with ids, a separate paginated reader, trimming large results; real web search with Tavily | `search` + `read_document` over the corpus; a Tavily search tool |
 | 2.5 | Hooks around tool calls: before (allow, block, approve, fix input) and after (trim, redact, log); the Agent SDK's `PreToolUse`/`PostToolUse` | `before_tool`/`after_tool` hooks in the loop |
 | P2 | Research Assistant v2 | Search + read tools (Tavily when a key is set, the corpus otherwise), answers cite sources, a result-trimming hook |

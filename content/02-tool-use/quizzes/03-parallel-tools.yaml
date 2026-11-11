@@ -1,0 +1,60 @@
+questions:
+  - id: batches
+    type: single
+    prompt: "In one turn the model asks for `search` (R), `get` (R), `save` (W), `list` (R), where R is read-only and W is a write. How should these calls run?"
+    options:
+      - { id: a, text: "`search` and `get` together, then `save` alone, then `list`" }
+      - { id: b, text: "All four together, then the results are put back in order" }
+      - { id: c, text: "`search`, `get` and `list` together, then `save`" }
+      - { id: d, text: "One by one, because one of them is a write" }
+    correct: [a]
+    explanation: |
+      Consecutive reads can overlap. The write runs alone, after the calls before it and before the calls after it, so `list` sees the saved item. Moving `list` before `save` changes what the model asked for, and running everything one by one is correct but needlessly slow.
+
+  - id: default-flag
+    type: single
+    prompt: "A new tool doesn't say whether it's read-only. Why should the scheduler treat it as a write?"
+    options:
+      - { id: a, text: "A wrong \"write\" only costs time; a wrong \"read-only\" can make it race other calls" }
+      - { id: b, text: "The API rejects tools that don't declare `read_only`" }
+      - { id: c, text: "Writes get a longer timeout, so the tool is less likely to fail" }
+      - { id: d, text: "The model calls write tools less often" }
+    correct: [a]
+    explanation: |
+      Running a read alone is slower but always correct. Running a write concurrently with other calls can corrupt results, and only sometimes, which makes the bug hard to find. `read_only` is your own flag: the API never sees it.
+
+  - id: write-timeout
+    type: single
+    prompt: "Why does the scheduler never put a timeout on a write?"
+    options:
+      - { id: a, text: "Cancelling it halfway can leave the change half made" }
+      - { id: b, text: "Writes are always fast" }
+      - { id: c, text: "The model can't handle an error from a write" }
+      - { id: d, text: "`asyncio.timeout` only works on reads" }
+    correct: [a]
+    explanation: |
+      A cancelled read changes nothing, so the model can retry or move on. A cancelled write might have done part of its work, for example written half a file. Handle slow writes inside the tool (the client's own request timeout, then check whether the change happened), not by cancelling from outside.
+
+  - id: disable-parallel
+    type: single
+    prompt: "What does `tool_choice={\"type\": \"auto\", \"disable_parallel_tool_use\": true}` do?"
+    options:
+      - { id: a, text: "The model makes at most one tool call per response" }
+      - { id: b, text: "The model must make exactly one tool call" }
+      - { id: c, text: "The API runs the tools one by one for you" }
+      - { id: d, text: "Tool calls are made, but their results come back one per turn" }
+    correct: [a]
+    explanation: |
+      With `auto`, the model may still answer without any tool, but it won't put more than one `tool_use` block in a response. The API never runs your tools; your code does.
+
+  - id: long-job
+    type: single
+    prompt: "A tool builds a report that takes about 5 minutes. What's the best way to offer it to the model?"
+    options:
+      - { id: a, text: "Two tools: one starts the job and returns its id, one checks its status" }
+      - { id: b, text: "One tool with a 10-minute timeout" }
+      - { id: c, text: "One tool, marked read-only so it runs in parallel with the rest" }
+      - { id: d, text: "Run it before the agent starts and put the report in the prompt" }
+    correct: [a]
+    explanation: |
+      Both tools return at once, so no turn waits 5 minutes, and the model can work on other things while the job runs. A long timeout blocks the turn, and marking it read-only doesn't make it faster (and starting a job is a write).
