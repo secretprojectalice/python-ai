@@ -1,0 +1,60 @@
+questions:
+  - id: prompt-vs-hook
+    type: single
+    prompt: "The system prompt says \"Never email anyone without asking the user first.\" Why add a hook as well?"
+    options:
+      - { id: a, text: "The prompt only asks the model; a hook in the loop enforces the rule on every call" }
+      - { id: b, text: "The API ignores system prompts when tools are present" }
+      - { id: c, text: "Hooks make the model call fewer tools" }
+      - { id: d, text: "A hook is cheaper than a system prompt" }
+    correct: [a]
+    explanation: |
+      The model usually follows instructions, but not always, and text in a tool result can push it the other way (lesson 2.4). A before-hook runs in your code, so the email waits for a human however the model behaves.
+
+  - id: denied-result
+    type: single
+    prompt: "A before-hook denies a call. What does the model get for that `tool_use`?"
+    options:
+      - { id: a, text: "A `tool_result` with `is_error` and the reason, so it can adjust" }
+      - { id: b, text: "Nothing: the call is dropped from the conversation" }
+      - { id: c, text: "An empty `tool_result` without an error" }
+      - { id: d, text: "The loop stops and the user sees an exception" }
+    correct: [a]
+    explanation: |
+      Every `tool_use` needs a `tool_result` in the next message (lesson 1.4). The reason tells the model what happened, so it can tell the user or try another way. An empty success would look like the action happened.
+
+  - id: after-cannot-undo
+    type: single
+    prompt: "An after-hook on `send_email` checks the recipient and finds it's not allowed. What can it still do?"
+    options:
+      - { id: a, text: "Only change what the model is told; the email is already sent, so the check belongs in a before-hook" }
+      - { id: b, text: "Cancel the email" }
+      - { id: c, text: "Nothing: after-hooks can't change results" }
+      - { id: d, text: "Ask the human whether the email should have been sent" }
+    correct: [a]
+    explanation: |
+      After-hooks run once the tool has done its work. They can redact, trim, log or replace the result text, but they can't undo side effects. Anything that must be prevented goes in a before-hook.
+
+  - id: redact-errors
+    type: single
+    prompt: "Why should a redaction after-hook also run on error results?"
+    options:
+      - { id: a, text: "Error messages often include the failed request, which can contain a key or personal data" }
+      - { id: b, text: "The API rejects error results that contain secrets" }
+      - { id: c, text: "Redaction turns an error into a success" }
+      - { id: d, text: "Error results aren't sent to the model, so it doesn't matter" }
+    correct: [a]
+    explanation: |
+      An error like "request to https://...?key=sk-ant-... failed" carries the secret straight into the context, the logs and the traces. Errors do reach the model, with `is_error`, so they need the same protection.
+
+  - id: sdk-mapping
+    type: single
+    prompt: "In the Claude Agent SDK, how does a `PreToolUse` hook run the tool with a corrected input?"
+    options:
+      - { id: a, text: "It returns `updatedInput` with the whole new input inside `hookSpecificOutput`" }
+      - { id: b, text: "It edits `input_data[\"tool_input\"]` in place and returns `{}`" }
+      - { id: c, text: "It returns `permissionDecision: \"modify\"`" }
+      - { id: d, text: "It can't; PreToolUse hooks can only allow or deny" }
+    correct: [a]
+    explanation: |
+      `updatedInput` replaces the whole input, so include the fields you didn't change, and return a new object instead of mutating the original. `permissionDecision` takes `allow`, `deny`, `ask` or `defer`; there's no `modify`.
