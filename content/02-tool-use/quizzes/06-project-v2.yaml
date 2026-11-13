@@ -1,0 +1,48 @@
+questions:
+  - id: why-check
+    type: single
+    prompt: "The system prompt already says \"Only cite documents you read.\" Why check citations in code as well?"
+    options:
+      - { id: a, text: "Models sometimes cite documents they only saw in search results, or that don't exist" }
+      - { id: b, text: "The API removes citations from answers" }
+      - { id: c, text: "Checking makes the answer cheaper" }
+      - { id: d, text: "Citations can't be added with a system prompt" }
+    correct: [a]
+    explanation: |
+      The prompt makes good citations likely, not certain. Code knows which documents `read_document` really returned, so it can mark every other cited id as unverified for the user.
+
+  - id: unverified
+    type: single
+    prompt: "The answer cites `[cost-control]`. The agent found it in search results but never called `read_document` on it. How is it reported?"
+    options:
+      - { id: a, text: "As unverified: cited, but the text was never read" }
+      - { id: b, text: "As a source, because search returned it" }
+      - { id: c, text: "It's removed from the answer silently" }
+      - { id: d, text: "As an error that stops the question" }
+    correct: [a]
+    explanation: |
+      A search snippet is a sentence or two; it can't support a claim the way the full text can. Only documents actually read count as sources. Showing the rest as unverified is more honest than hiding it.
+
+  - id: rollback-reads
+    type: single
+    prompt: "A question reads `prompt-caching`, then fails with an API error and is rolled back. The next answer cites `[prompt-caching]` without reading it again. What should it be?"
+    options:
+      - { id: a, text: "Unverified: the rolled-back read is no longer in the history" }
+      - { id: b, text: "A source: the document was read earlier in the session" }
+      - { id: c, text: "It depends on the budget" }
+      - { id: d, text: "An error: the question must be asked again" }
+    correct: [a]
+    explanation: |
+      The rollback removed that tool result from the conversation, so the model can't have used it for the new answer. Reads have to be rolled back with the messages they came from.
+
+  - id: trim-note
+    type: single
+    prompt: "Why does the trimming hook add `[trimmed: showing 1500 of 5300 characters]` instead of cutting silently?"
+    options:
+      - { id: a, text: "So the model knows it hasn't seen everything and can ask for more or say so" }
+      - { id: b, text: "The API requires it for long tool results" }
+      - { id: c, text: "It makes the result shorter" }
+      - { id: d, text: "So the trim can be undone later" }
+    correct: [a]
+    explanation: |
+      A silently cut result looks complete, and the model may answer as if it were. The note keeps it honest, as in lesson 2.1's visible truncation.
