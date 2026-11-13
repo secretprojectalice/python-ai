@@ -27,10 +27,10 @@ Module → lessons (15–30 min) → each lesson: reading, 3–5 question quiz, 
 | 3 | Context engineering | Context window management |
 | 4 | Memory | Short- and long-term memory |
 | 5 | RAG | Retrieval over bundled corpus, citations |
-| 6 | Planning & reflection (LangGraph introduced) | Plan → execute → critique |
+| 6 | Planning & reflection (LangGraph introduced): workflows vs agents and the workflow patterns (chain, route, parallelize; routing by task, including cheap vs capable model), human-in-the-loop (pause and resume with `interrupt` + checkpoints, approving a plan, clarifying questions, escalation), reflection as evaluator-optimizer | Plan → approve → execute → critique |
 | 7 | Agent Skills | Packaged capabilities |
 | 8 | MCP — fundamentals, advanced, auth | Own MCP server for the assistant |
-| 9 | Multi-agent orchestration (LangGraph) | Split into collaborating agents |
+| 9 | Multi-agent orchestration (LangGraph): hub-and-spoke (a supervisor delegates to specialists and combines results) as the main pattern, compared with peer handoffs and hierarchies | Supervisor plus searcher, reader and writer agents |
 | 10 | Evals, observability, guardrails | Eval suite + prompt-injection defenses |
 
 - Framework approach: from scratch with the raw Anthropic SDK first, LangGraph from M6.
