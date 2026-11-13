@@ -63,6 +63,17 @@ Each lesson: ~15 min reading with a "Why this matters for agents" box, 3–5 qui
 
 Platform work first: **6a** a shared corpus (~25 original short articles on agent topics in `content/corpus/`, mounted read-only at `/corpus` in runs and checks; reused in M5). **6b** Tavily through the platform proxy: runs get `TAVILY_BASE_URL` and a run token as `TAVILY_API_KEY`; the proxy injects the learner's real key and records the call in the trace. Without a Tavily key these variables are absent and code falls back to the corpus, and the learner is told so explicitly: the platform prints a notice at the start of the run output ("No Tavily key on your profile: searching the bundled corpus. Add one on the Profile page.") for exercises that declare they use search, the exercise page shows the same hint, and the learner's own fallback code must say which source it used. Hidden tests fake Tavily with `httpx.MockTransport`.
 
+**Module 3** (one session's context: small and cheap; Module 4 covers what lasts across sessions, Module 5 retrieval). Already covered, not repeated: tokens and cost (1.1), history growth and dropping old turns (1.2), visible truncation (2.1), paging (2.4), the trimming hook (2.6).
+| # | Lesson | Exercise |
+|---|---|---|
+| 3.1 | What fills the window: system prompt, tool specs, history, tool results; counting tokens before a call with `count_tokens`; what happens at the limit | `context_report(...)`: tokens per part (system, tools, messages) and the share of the window used |
+| 3.2 | Prompt caching: prefix order (tools, system, messages), `cache_control` breakpoints, the minimum cacheable size (512 tokens on Haiku 5.5), what silently breaks the cache, `cache_read`/`cache_creation` usage | Cache breakpoints in an agent loop; a cost function that counts cached tokens |
+| 3.3 | Clearing old tool results: a short placeholder instead of the stale result, `tool_use`/`tool_result` pairs kept valid; clearing breaks the cache, so clear in batches; pointer to the API's context editing | `clear_old_results(messages, keep_last)` |
+| 3.4 | Compaction: above a token threshold, summarize older turns, cut only at a safe point (never between a call and its result), the summary replaces them; server-side compaction is a beta for larger models only (not Haiku 5.5), so learners write their own | `compact(messages, ...)` with the summary call replayed from a fixture |
+| P3 | Research Assistant v3 (lesson 3.5, builds on the learner's own v2) | A token report per question, caching for the system prompt and tools, cost that counts cached tokens, clearing of old document reads, compaction above a threshold that still works with rollback |
+
+To verify while building: the exact error or stop reason at the window limit (3.1), and which models support the API's context editing (3.3). The platform proxy already forwards `count_tokens` and beta headers, and its cost tracking already counts cached tokens.
+
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 
 ## 5. Key Features (MVP)
@@ -123,6 +134,7 @@ Small steps, each reviewed by the product owner on `main` before the next one st
 3. Frontend: onboarding, lesson reader, editor, quiz, trace panel — against the real API
 4. Module 0 content
 5. Module 1 content
-6. Module 2: corpus, Tavily proxy, lessons 2.1–2.5, P2
+6. Module 2: corpus, Tavily proxy, lessons 2.1–2.5, P2 ✅
+7. Module 3: lessons 3.1–3.4, P3 (lesson 3.5)
 
-Modules 2–10 follow iteratively after the owner's feedback.
+Modules 4–10 follow iteratively after the owner's feedback.
