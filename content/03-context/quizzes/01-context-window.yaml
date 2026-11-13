@@ -1,0 +1,60 @@
+questions:
+  - id: what-counts
+    type: single
+    prompt: "Which parts of a request count toward the context window?"
+    options:
+      - { id: a, text: "The system prompt, the tool definitions and all messages, including tool results" }
+      - { id: b, text: "Only the messages" }
+      - { id: c, text: "Only the last user message and the system prompt" }
+      - { id: d, text: "Everything except the tool definitions, which the API stores separately" }
+    correct: [a]
+    explanation: |
+      The model has no memory between calls, so every request carries the full context, and all of it counts: system, tools and messages, with every tool result in them.
+
+  - id: grows-fastest
+    type: single
+    prompt: "A research agent searches, then reads three documents. Which part of its requests usually grows fastest?"
+    options:
+      - { id: a, text: "Tool results: each one stays in the history and is sent again on every later call" }
+      - { id: b, text: "The system prompt" }
+      - { id: c, text: "The tool definitions" }
+      - { id: d, text: "The user's questions" }
+    correct: [a]
+    explanation: |
+      The system prompt and tools are fixed per session. A page of a document is hundreds of tokens, and once it's in the history, every later call pays for it again.
+
+  - id: how-to-count
+    type: single
+    prompt: "What is the right way to know how many tokens a request to Claude will use?"
+    options:
+      - { id: a, text: "client.messages.count_tokens with the same model and arguments" }
+      - { id: b, text: "OpenAI's tiktoken, which is close enough for every model" }
+      - { id: c, text: "Characters divided by four, which is exact for English" }
+      - { id: d, text: "Send the request and read usage; there's no way to know before" }
+    correct: [a]
+    explanation: |
+      `count_tokens` is free and exact for that model. Characters / 4 is only a rough estimate, and other vendors' tokenizers give wrong numbers for Claude.
+
+  - id: prompt-too-long
+    type: single
+    prompt: "An agent's request is bigger than the model's context window. What happens?"
+    options:
+      - { id: a, text: "The API rejects it with a 400 invalid_request_error, \"prompt is too long\"" }
+      - { id: b, text: "The API drops the oldest messages and answers" }
+      - { id: c, text: "The model answers from the part that fits" }
+      - { id: d, text: "The answer stops with stop_reason \"max_tokens\"" }
+    correct: [a]
+    explanation: |
+      Nothing is cut for you: the request fails before anything is generated. That's why the check belongs in your code, before the call.
+
+  - id: window-exceeded
+    type: single
+    prompt: "A response ends with stop_reason \"model_context_window_exceeded\". What should the agent do with it?"
+    options:
+      - { id: a, text: "Treat the answer as cut off: the input fit, but the answer ran out of room in the window" }
+      - { id: b, text: "Nothing: it means the answer is complete" }
+      - { id: c, text: "Retry the same request, because it's a temporary server error" }
+      - { id: d, text: "Treat it as a refusal" }
+    correct: [a]
+    explanation: |
+      Like `max_tokens`, it means the answer is incomplete. Keeping a reserve for the answer (this lesson's `ensure_room`) avoids it.

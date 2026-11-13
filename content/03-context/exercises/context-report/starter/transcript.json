@@ -1,0 +1,129 @@
+{
+  "system": "You are a research assistant helping a software engineer learn about AI agents. Answer accurately and concisely, in at most five sentences unless asked for more, because answers are read in a terminal. If you are not sure about something, say so instead of guessing: the user relies on your answers for their own work. Save findings with save_note when the user asks you to remember something, and read the notebook with list_notes before answering questions about earlier findings.\n\nCite every document you used right after the sentence it supports, as its id in square brackets, for example [prompt-caching] or [https://example.com/page]. Only cite documents you read with read_document, never ones you only saw in search results.",
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search a library of articles about AI agents. Returns up to 5 results, each with an id, a title and a short snippet. Use this first, to find what to read; snippets are not enough to answer from.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Keywords, for example 'prompt caching cost'."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "read_document",
+      "description": "Read a document found by search, 1000 characters per page. The result says which page you got and how many there are. Use this when a search result looks relevant and you need its full text.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "description": "The id from search, without the square brackets."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number, starting at 1.",
+            "default": 1
+          }
+        },
+        "required": [
+          "doc_id"
+        ]
+      }
+    }
+  ],
+  "messages": [
+    {
+      "role": "user",
+      "content": "How does prompt caching lower the cost of an agent, and what breaks the cache?"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "I'll search the library first."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_01",
+          "name": "search",
+          "input": {
+            "query": "prompt caching cost"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_01",
+          "content": "Source: corpus\n1. [prompt-caching] Prompt caching\n   Agents send almost the same prompt over and over: the same system prompt, the same tool definitions and a history that only grows at the end. Prompt caching lets the provider reuse the work it already did for that unchanged beginning. ## Ho...\n2. [cost-control] Controlling agent costs\n   ...ls per task, and each call pays for its whole input again. A careless agent can cost a hundred times more than a single call that answers the same question. Cost control is part of the design, not an afterthought. ## Where the money goes - ...\n3. [observability-and-tracing] Observability and tracing\n   ...entries are each model call (input, output, stop reason, token counts, latency, cost), each tool call (name, input, result, duration, errors), and any retries, hooks or guardrail decisions. Nested spans show which calls belong to which step...\n4. [agent-evals] Evaluating agents\n   ...es how well an agent does its job on a fixed set of tasks. Without evals, every prompt change is a guess; with them, you can see whether a change made things better or worse. ## Building an eval set Start small: twenty to fifty realistic ta...\n5. [context-windows] Context windows\n   The context window is everything the model sees in one call: the system prompt, the tool definitions, the conversation so far and the tool results. It is measured in tokens, and every model has a maximum. Anything outside the window does no..."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "The first result looks right; reading it."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_02",
+          "name": "read_document",
+          "input": {
+            "doc_id": "prompt-caching"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_02",
+          "content": "# Prompt caching (page 1 of 2)\n\nAgents send almost the same prompt over and over: the same system prompt, the same tool definitions and a history that only grows at the end. Prompt caching lets the provider reuse the work it already did for that unchanged beginning.\n\n## How it works\n\nYou mark a point in the prompt as cacheable. On the first call the provider processes the prompt as usual and stores the state up to that point. On later calls that start with exactly the same content, it reads the stored state instead of processing it again. Cached input is billed at a fraction of the normal input price, and responses start faster.\n\n## Prefix matching is exact\n\nThe cache matches the beginning of the prompt byte for byte. Anything that changes early in the prompt, such as a timestamp in the system prompt, tools listed in a different order or an edited earlier message, breaks the match for everything after it. Put stable content first and changing content last.\n\n## Fits the agent loop\n\n[Call read_document with page=2 for more.]"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Reading the cost article too."
+        },
+        {
+          "type": "tool_use",
+          "id": "toolu_03",
+          "name": "read_document",
+          "input": {
+            "doc_id": "cost-control"
+          }
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "tool_use_id": "toolu_03",
+          "content": "# Controlling agent costs (page 1 of 2)\n\nAgents make many model calls per task, and each call pays for its whole input again. A careless agent can cost a hundred times more than a single call that answers the same question. Cost control is part of the design, not an afterthought.\n\n## Where the money goes\n\n- **Input tokens** dominate in agents: system prompt, tool definitions and a history that grows every turn are sent on every call.\n- **Output tokens** cost more per token but are usually fewer, although long reasoning adds up.\n- **Number of turns:** every extra loop iteration repeats the whole input.\n\n## Levers\n\n[Call read_document with page=2 for more.]"
+        }
+      ]
+    }
+  ]
+}
