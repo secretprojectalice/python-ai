@@ -1,0 +1,28 @@
+{
+  "id": "msg_03",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Caching makes a repeated prefix cheaper but doesn't make it smaller."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_03",
+      "name": "read_document",
+      "input": {
+        "doc_id": "large-tool-results"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 20,
+    "output_tokens": 60,
+    "cache_creation_input_tokens": 380,
+    "cache_read_input_tokens": 1300
+  }
+}

@@ -1,0 +1,60 @@
+questions:
+  - id: cut
+    type: single
+    prompt: "An agent compacts its history and keeps the newest messages word for word. Where can the kept part safely start?"
+    options:
+      - { id: a, text: "At an assistant message: every tool result in the kept part then follows its own call" }
+      - { id: b, text: "At any user message" }
+      - { id: c, text: "Exactly 6 messages from the end, whatever they are" }
+      - { id: d, text: "At the newest tool result" }
+    correct: [a]
+    explanation: |
+      A tool_result whose tool_use was summarized away makes the API reject the request. Starting at an assistant message keeps whole turns: a call and its results.
+
+  - id: summary-cache
+    type: single
+    prompt: "Why does the summary call send the same system prompt, the same tools and the head unchanged, with the instruction added at the end?"
+    options:
+      - { id: a, text: "The request then starts like the agent's earlier calls, so the head can be read from the cache" }
+      - { id: b, text: "The API requires a summary call to match the previous request" }
+      - { id: c, text: "So that the model calls the tools again before summarizing" }
+      - { id: d, text: "It doesn't matter: the summary call is never cached" }
+    correct: [a]
+    explanation: |
+      The cache is a prefix match. Same tools, system and messages up to the end of the head means the API reads them instead of processing them again. The tools also have to be defined, because the head has tool_use blocks; `tool_choice: none` keeps the model from calling them.
+
+  - id: summary-content
+    type: single
+    prompt: "A research agent's summary says \"Read three articles about caching; they were useful.\" What goes wrong later?"
+    options:
+      - { id: a, text: "The final answer can't cite them, and the agent may not know what it learned or what's still open" }
+      - { id: b, text: "Nothing: the tail still has the full articles" }
+      - { id: c, text: "The API rejects summaries without document ids" }
+      - { id: d, text: "The next compaction fails" }
+    correct: [a]
+    explanation: |
+      The summary is all that's left of the head. Ask for what the agent needs to go on: sources with their ids, what each says, and what's open.
+
+  - id: second-compaction
+    type: single
+    prompt: "After compacting, the first message is the task plus the summary. On the second compaction, the agent builds the new first message from messages[0][\"content\"] plus the new summary. What's wrong?"
+    options:
+      - { id: a, text: "The old summary ends up in the first message next to the new one, which already covers it" }
+      - { id: b, text: "Nothing: that's the way to keep the task" }
+      - { id: c, text: "The task is lost" }
+      - { id: d, text: "The roles no longer alternate" }
+    correct: [a]
+    explanation: |
+      The head, which includes the old summary, is what the new summary is written from. Keep the original task in a variable and build the first message from it each time.
+
+  - id: api-compaction
+    type: single
+    prompt: "With the API's on-demand compaction, the response is a compaction block. What do you send on the next request?"
+    options:
+      - { id: a, text: "The block exactly as returned, as the first message, instead of the messages it summarized" }
+      - { id: b, text: "The full history, with the block added at the end" }
+      - { id: c, text: "Only the summary text, in a new user message" }
+      - { id: d, text: "Nothing changes: the API remembers the summary" }
+    correct: [a]
+    explanation: |
+      The block replaces what it summarized; leaving the old messages in front of it is a 400. Send the beta header on every later request too.

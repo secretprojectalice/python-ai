@@ -1,0 +1,28 @@
+{
+  "id": "msg_05",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Everything in the window is sent on every call, up to the model's limit."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_05",
+      "name": "read_document",
+      "input": {
+        "doc_id": "short-term-memory"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 20,
+    "output_tokens": 60,
+    "cache_creation_input_tokens": 1180,
+    "cache_read_input_tokens": 300
+  }
+}

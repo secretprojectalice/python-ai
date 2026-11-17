@@ -9,7 +9,7 @@ File formats are in [README.md](README.md); the lesson plan per module is in [do
 4. Write the lesson, quiz (5 questions) and exercise.
 5. Run the content check (must end with all exercises OK, real exit code), and an offline Run of `main.py` with a scripted fake model.
 6. Update the brief's lesson row if the plan changed, and the status in the root `CLAUDE.md`.
-7. Tell the owner to restart the backend. The owner does the exercise; commit only after "approved".
+7. Restart the backend (see the root `CLAUDE.md`) and check the API serves the lesson. The owner does the exercise; commit only after "approved".
 
 ## Exercises
 - **Learners write agent code only.** List each function the learner writes and ask "is this the lesson's topic?" Plain-Python chores (pagination, text splitting, parsing helpers) are given code with a docstring example.
