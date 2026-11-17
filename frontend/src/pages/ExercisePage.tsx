@@ -22,11 +22,13 @@ import { TestsPanel } from "@/exercise/TestsPanel";
 import { TracePanel } from "@/exercise/TracePanel";
 import { useRun } from "@/exercise/useRun";
 import { cn } from "@/lib/utils";
+import { isNumber, useStoredState } from "@/lib/useStoredState";
 
 const AUTOSAVE_MS = 800;
 const SOLUTION = "solution:"; // prefix for read-only solution tabs
 type Panel = "output" | "tests" | "trace";
 type SaveState = "saved" | "unsaved" | "saving" | "error";
+const INSTRUCTIONS_WIDTH = { default: 360, min: 280, editorMin: 320, step: 24 }; // px
 
 export function ExercisePage() {
   const { exerciseId = "" } = useParams();
@@ -70,6 +72,12 @@ function Workspace(props: {
   // Monaco keeps one text model per path. A per-visit prefix gives each visit fresh models
   // (loaded from the server), and lets us dispose this visit's models when leaving.
   const [visit] = useState(() => Math.random().toString(36).slice(2));
+  const [instructionsWidth, setInstructionsWidth] = useStoredState(
+    "academy.instructionsWidth",
+    INSTRUCTIONS_WIDTH.default,
+    isNumber,
+  );
+  const instructions = useRef<HTMLElement>(null);
   const monacoRef = useRef<typeof import("monaco-editor") | null>(null);
   useEffect(
     () => () => {
@@ -166,7 +174,11 @@ function Workspace(props: {
 
   return (
     <div className="flex h-full">
-      <aside className="w-[360px] shrink-0 space-y-5 overflow-y-auto border-r border-border p-5">
+      <aside
+        ref={instructions}
+        style={{ width: instructionsWidth }}
+        className="max-w-[calc(100%-320px)] shrink-0 space-y-5 overflow-y-auto p-5"
+      >
         <Link
           to={`/lessons/${ex.lessonId}`}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
@@ -196,6 +208,7 @@ function Workspace(props: {
           {ex.failedChecks ? ` · ${ex.failedChecks} failed` : ""}
         </p>
       </aside>
+      <ResizeHandle target={instructions} width={instructionsWidth} onResize={setInstructionsWidth} />
 
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
@@ -270,6 +283,57 @@ function Workspace(props: {
         </div>
       </section>
     </div>
+  );
+}
+
+/** The border between the instructions and the editor: drag it, or use the arrow keys. */
+function ResizeHandle(props: {
+  target: React.RefObject<HTMLElement | null>;
+  width: number;
+  onResize: (width: number) => void;
+}) {
+  const { min, editorMin, step } = INSTRUCTIONS_WIDTH;
+  const maxWidth = () => (props.target.current?.parentElement?.clientWidth ?? window.innerWidth) - editorMin;
+  const clamp = (w: number) => Math.round(Math.max(min, Math.min(w, maxWidth())));
+
+  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    const left = props.target.current?.getBoundingClientRect().left;
+    if (left === undefined) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => props.onResize(clamp(ev.clientX - left));
+    const stop = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", stop);
+      handle.removeEventListener("pointercancel", stop);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "ArrowLeft") props.onResize(clamp(props.width - step));
+    else if (e.key === "ArrowRight") props.onResize(clamp(props.width + step));
+    else return;
+    e.preventDefault();
+  }
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize instructions"
+      aria-valuenow={props.width}
+      aria-valuemin={min}
+      tabIndex={0}
+      title="Drag to resize; double-click to reset"
+      onPointerDown={onPointerDown}
+      onKeyDown={onKeyDown}
+      onDoubleClick={() => props.onResize(INSTRUCTIONS_WIDTH.default)}
+      className="w-1.5 shrink-0 cursor-col-resize touch-none border-l border-border hover:bg-primary/30 focus-visible:bg-primary/30 focus-visible:outline-none"
+    />
   );
 }
 

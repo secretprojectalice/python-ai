@@ -18,6 +18,7 @@ React 19, react-router **v8** (v7-style API: `createBrowserRouter`), TanStack Qu
 - Effects must use braces when calling a function: `useEffect(() => { el.scrollIntoView() })`. Chrome's scroll methods return a Promise; returned from an effect, React later calls it as the cleanup ("destroy is not a function").
 - Every route has `errorElement: <RouteError />` (`src/components/RouteError.tsx`).
 - The developer tools card on the profile page renders only in `pnpm dev` (`import.meta.env.DEV`).
+- Per-browser choices live in `localStorage` under `academy.*` keys: the theme (`ThemeToggle`), and the course outline and instructions width via `useStoredState` (`src/lib/useStoredState.ts`), which falls back to the default when storage is unavailable.
 
 ## Dev server
 - The Vite proxy targets `127.0.0.1:8000`, not `localhost`: Node may resolve `localhost` to `::1` while uvicorn binds IPv4 only.

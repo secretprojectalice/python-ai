@@ -1,14 +1,17 @@
-import { GraduationCap, Loader2, UserRound } from "lucide-react";
+import { GraduationCap, Loader2, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { useModules, useProfile } from "@/api/hooks";
 import { StatusIcon } from "@/components/StatusIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isBoolean, useStoredState } from "@/lib/useStoredState";
 
 export function AppLayout() {
   const profile = useProfile();
   const location = useLocation();
+  const [outlineOpen, setOutlineOpen] = useStoredState("academy.outlineOpen", true, isBoolean);
 
   if (profile.isPending) return <FullPage><Loader2 className="h-5 w-5 animate-spin" /></FullPage>;
   if (profile.isError)
@@ -26,7 +29,18 @@ export function AppLayout() {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-5">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={outlineOpen ? "Hide course outline" : "Show course outline"}
+          aria-expanded={outlineOpen}
+          aria-controls="course-outline"
+          title={outlineOpen ? "Hide course outline" : "Show course outline"}
+          onClick={() => setOutlineOpen(!outlineOpen)}
+        >
+          {outlineOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+        </Button>
         <Link to="/" className="flex items-center gap-2 font-semibold">
           <GraduationCap className="h-5 w-5 text-primary" /> Agents Academy
         </Link>
@@ -44,7 +58,7 @@ export function AppLayout() {
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
+        {outlineOpen && <Sidebar />}
         <main className="relative min-w-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
@@ -56,7 +70,7 @@ export function AppLayout() {
 function Sidebar() {
   const modules = useModules();
   return (
-    <nav aria-label="Course outline" className="w-72 shrink-0 overflow-y-auto border-r border-border p-4">
+    <nav id="course-outline" aria-label="Course outline" className="w-72 shrink-0 overflow-y-auto border-r border-border p-4">
       {modules.data?.length === 0 && (
         <p className="text-sm text-muted-foreground">No course content yet.</p>
       )}
