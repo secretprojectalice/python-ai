@@ -1,0 +1,24 @@
+{
+  "id": "msg_02",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_02",
+      "name": "read_document",
+      "input": {
+        "doc_id": "prompt-caching"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 30,
+    "output_tokens": 50,
+    "cache_creation_input_tokens": 150,
+    "cache_read_input_tokens": 1200
+  }
+}

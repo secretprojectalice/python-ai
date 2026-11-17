@@ -1,0 +1,60 @@
+questions:
+  - id: timestamp
+    type: single
+    prompt: "An agent's system prompt ends with \"Current time: 09:30:15\", updated before every call, and has a cache breakpoint. What happens?"
+    options:
+      - { id: a, text: "Every call misses the cache for the system prompt and everything after it" }
+      - { id: b, text: "The cache ignores the last line of the system prompt" }
+      - { id: c, text: "The API returns an error because the cached prefix changed" }
+      - { id: d, text: "Only the timestamp is processed again; the rest is read from the cache" }
+    correct: [a]
+    explanation: |
+      The cache is a prefix match: once one byte differs, everything after it is processed again, and nothing tells you. Changing details belong after the cached part, in the messages.
+
+  - id: input-tokens
+    type: single
+    prompt: "A response's usage says input_tokens: 25, cache_read_input_tokens: 8000, cache_creation_input_tokens: 300. How big was the prompt?"
+    options:
+      - { id: a, text: "8,325 tokens: the three input fields together" }
+      - { id: b, text: "25 tokens" }
+      - { id: c, text: "8,000 tokens" }
+      - { id: d, text: "300 tokens" }
+    correct: [a]
+    explanation: |
+      With caching, `input_tokens` is only the uncached part. The prompt's size is the sum of the three input fields; each is priced differently.
+
+  - id: why-system-breakpoint
+    type: single
+    prompt: "An agent already uses automatic caching (top-level cache_control). Why also put a breakpoint on the system prompt?"
+    options:
+      - { id: a, text: "So that a new session can read the tools and system prompt: reads only land where an earlier request put a breakpoint" }
+      - { id: b, text: "Automatic caching doesn't cover the system prompt" }
+      - { id: c, text: "Two breakpoints make each read cheaper" }
+      - { id: d, text: "The API requires a breakpoint on the system prompt when tools are used" }
+    correct: [a]
+    explanation: |
+      The automatic breakpoint sits on the last block, which differs between sessions. The explicit one leaves an entry right after the system prompt, where all sessions are still identical.
+
+  - id: minimum
+    type: single
+    prompt: "On Claude Haiku 5.5, you put a breakpoint after a 300-token system prompt with no tools. What does usage show?"
+    options:
+      - { id: a, text: "cache_creation_input_tokens: 0. Below 512 tokens nothing is cached, and there's no error" }
+      - { id: b, text: "A 400 error saying the prefix is too short" }
+      - { id: c, text: "cache_creation_input_tokens: 300" }
+      - { id: d, text: "cache_read_input_tokens: 300 from the second call on" }
+    correct: [a]
+    explanation: |
+      The minimum fails silently. Check `usage` to know whether a breakpoint is doing anything.
+
+  - id: never-read
+    type: single
+    prompt: "Content is written to the cache and never read again. Compared with no caching, it costs:"
+    options:
+      - { id: a, text: "25% more: writes cost 1.25 x the input price" }
+      - { id: b, text: "The same" }
+      - { id: c, text: "90% less" }
+      - { id: d, text: "Nothing: writes are free" }
+    correct: [a]
+    explanation: |
+      Caching pays off from the first read: 1.25 + 0.1 is less than 2 x 1.0. Put breakpoints only where the next request will start with the same content.
