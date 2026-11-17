@@ -20,7 +20,7 @@ Area rules live next to the code and load when you work there: [backend/CLAUDE.m
 - [x] Step 4: Module 0. Sub-steps: 4a Alembic migrations ✅ · 4b content check command ✅ · 4c Module 0 lesson plan ✅ · 4d Module 0 content: 0.0 + 0.1 ✅ · 0.2 ✅ · 0.3 ✅ · 0.4 ✅ · 0.5 ✅ · 0.6 ✅
 - [x] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c lesson 1.1 ✅ · 5d lesson 1.2 ✅ · 5e lesson 1.3 ✅ · 5f lesson 1.4 ✅ · 5g project step P1 ✅
 - [x] Step 6: Module 2. Sub-steps: 6a corpus ✅ · 6b-1 Tavily through the proxy (backend) ✅ · 6b-2 no-key hint on the exercise page ✅ · 6c lesson 2.1 ✅ · 6d lesson 2.2 ✅ · 6e lesson 2.3 ✅ · 6f lesson 2.4 ✅ · 6g lesson 2.5 ✅ · 6h project step P2 ✅
-- [ ] Step 7: Module 3. Sub-steps: 7a lesson plan ✅ (in the brief) · 7b lesson 3.1 ✅ · 7c lesson 3.2 ✅ · 7d lesson 3.3 ✅ · 7e lesson 3.4 ✅ · 7f project step P3 (lesson 3.5)
+- [x] Step 7: Module 3. Sub-steps: 7a lesson plan ✅ (in the brief) · 7b lesson 3.1 ✅ · 7c lesson 3.2 ✅ · 7d lesson 3.3 ✅ · 7e lesson 3.4 ✅ · 7f project step P3 (lesson 3.5) ✅
 - Parked on branch `tests/check-text-retrofit` (not merged, owner's choice): `check_text` in 7 earlier exercises' tests, plus a `hint` argument and a clear message for non-str output. Merge it when learners find test failures hard to read; re-run the content check after merging.
 
 ## Key decisions (summary)
@@ -38,6 +38,7 @@ Area rules live next to the code and load when you work there: [backend/CLAUDE.m
 - Profile: models come from a fixed catalog (`GET /models`, `app/catalog.py`); the budget is monthly (`monthlyBudgetUsd`, a soft warning); `displayName` is kept. The API uses camelCase on the wire and snake_case in Python (`ApiModel`).
 
 ## Docs
+- [docs/backlog.md](docs/backlog.md): improvements for later (add to it; remove what is done)
 - [docs/sandbox.md](docs/sandbox.md): how the sandbox works (diagrams)
 - [docs/llm-proxy.md](docs/llm-proxy.md): how the LLM proxy, run tokens and traces work (diagrams), and the Tavily routes
 - [content/README.md](content/README.md): content file formats

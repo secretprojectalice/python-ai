@@ -1,0 +1,60 @@
+questions:
+  - id: budget
+    type: single
+    prompt: "An assistant with caching on adds up usage.input_tokens and usage.output_tokens to enforce its budget. What happens in a long session?"
+    options:
+      - { id: a, text: "It counts only the uncached part of the input, so a long session can spend far more than its budget" }
+      - { id: b, text: "It stops too early, because cached tokens are counted once when written and again on every read" }
+      - { id: c, text: "Nothing changes: input_tokens already includes the cached tokens, at the full input price" }
+      - { id: d, text: "The API itself refuses further requests once the session's budget is spent" }
+    correct: [a]
+    explanation: |
+      With caching, input_tokens is only the uncached part. Count every call with all three input prices (uncached, written, read), summary calls included.
+
+  - id: rollback-delete
+    type: single
+    prompt: "Question 2 clears question 1's old tool results, then fails. The assistant rolls back with `del self.messages[checkpoint:]`. What's wrong?"
+    options:
+      - { id: a, text: "Question 2's own messages stay in the history after the rollback" }
+      - { id: b, text: "Question 1's results stay cleared" }
+      - { id: c, text: "Nothing: the checkpoint covers everything question 2 changed, earlier messages included" }
+      - { id: d, text: "The documents question 2 read stay in read_ids and count as sources later" }
+    correct: [b]
+    explanation: |
+      Deleting from a checkpoint only undoes what was added. Clearing rewrites earlier messages, so keep a copy of the list before the question and put it back on failure.
+
+  - id: snapshot-copy
+    type: single
+    prompt: "The rollback snapshot is `list(self.messages)`, a copy of the list but not of the dicts in it. Why is that enough here?"
+    options:
+      - { id: a, text: "list() copies the dicts inside the list too, so nothing is shared between the two lists" }
+      - { id: b, text: "The API keeps its own copy of every request's history, and the rollback restores from it" }
+      - { id: c, text: "Nothing changes a message in place: appends go to the list, clearing builds new dicts" }
+      - { id: d, text: "It isn't enough: only copy.deepcopy keeps the old results safe from clearing" }
+    correct: [c]
+    explanation: |
+      Appending adds to the list, and clear_old_results builds new dicts for what it clears. A shallow copy is safe as long as nobody changes the shared dicts; if clearing changed blocks in place, the rollback would restore nothing.
+
+  - id: boundary
+    type: single
+    prompt: "Why is compacting between two questions simpler than compacting in the middle of one?"
+    options:
+      - { id: a, text: "The API only accepts a compaction request when the last message is the assistant's" }
+      - { id: b, text: "Between questions the cache has expired, so the summary call costs nothing extra" }
+      - { id: c, text: "It isn't simpler; it just happens less often, so mistakes show up less" }
+      - { id: d, text: "Nothing is half done, so there is no cut point to find and no tail to keep" }
+    correct: [d]
+    explanation: |
+      Mid-task, the newest turns are still in use and a cut must not split a call from its result. After an answer, the whole history can be summarized.
+
+  - id: compact-before-snapshot
+    type: single
+    prompt: "The assistant compacts at the start of ask, before taking the rollback snapshot. The question then fails. What happens next?"
+    options:
+      - { id: a, text: "The full history comes back, so the next question has to compact the session all over again" }
+      - { id: b, text: "The next question starts with the summary" }
+      - { id: c, text: "The summary is lost with the failed question, and the session starts again from nothing" }
+      - { id: d, text: "The assistant raises an error on every later question until the session is reset" }
+    correct: [b]
+    explanation: |
+      Compaction belongs to the session, not to the question. Done before the snapshot, it survives a failed question, and the summary isn't paid for twice.

@@ -1,0 +1,28 @@
+{
+  "id": "msg_01ReadCost",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Now the cost-control article."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01ReadCost",
+      "name": "read_document",
+      "input": {
+        "doc_id": "cost-control"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 100,
+    "output_tokens": 100,
+    "cache_creation_input_tokens": 400,
+    "cache_read_input_tokens": 2500
+  }
+}

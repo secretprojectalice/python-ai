@@ -70,7 +70,7 @@ Platform work first: **6a** a shared corpus (~25 original short articles on agen
 | 3.2 | Prompt caching: prefix order (tools, system, messages), `cache_control` breakpoints, the minimum cacheable size (512 tokens on Haiku 5.5), what silently breaks the cache, `cache_read`/`cache_creation` usage | Cache breakpoints in an agent loop; a cost function that counts cached tokens |
 | 3.3 | Clearing old tool results: a short placeholder instead of the stale result, `tool_use`/`tool_result` pairs kept valid; the model notes what it learned before results go; clearing breaks the cache, so clear in batches above a threshold; the API's context editing (`clear_tool_uses_20250919`, beta, Haiku/Sonnet/Opus 5.5) does it server-side | `clear_old_results(messages, keep_last)` and a threshold check in the loop |
 | 3.4 | Compaction: above a token threshold, summarize the head and keep the newest turns word for word; cut at an assistant message so no call loses its result; the summary call reuses system, tools and head (cache) with `tool_choice: none`; what a summary must keep; the API's compaction (beta, Haiku/Sonnet/Opus 5.5: on demand, or at a threshold of at least 50,000 tokens) shown, learners write their own | `find_cut`, `compact` with the summary call replayed from a fixture, and a threshold check in the loop |
-| P3 | Research Assistant v3 (lesson 3.5, builds on the learner's own v2) | A token report per question, caching for the system prompt and tools, cost that counts cached tokens, clearing of old document reads, compaction above a threshold that still works with rollback |
+| P3 | Research Assistant v3 (lesson 3.5, builds on the learner's own v2) | Given: caching, clearing (copy-in snippets) and `context.py` (call_cost, clear_old_results, summarize). The learner writes where they meet the assistant: a budget that counts cached tokens (and summary calls), rollback with a snapshot that survives clearing, and compaction between questions (before the snapshot, so a failed question keeps it) |
 
 The platform proxy already forwards `count_tokens` and beta headers, and its cost tracking already counts cached tokens.
 
@@ -135,6 +135,6 @@ Small steps, each reviewed by the product owner on `main` before the next one st
 4. Module 0 content
 5. Module 1 content
 6. Module 2: corpus, Tavily proxy, lessons 2.1–2.5, P2 ✅
-7. Module 3: lessons 3.1–3.4, P3 (lesson 3.5)
+7. Module 3: lessons 3.1–3.4, P3 (lesson 3.5) ✅
 
 Modules 4–10 follow iteratively after the owner's feedback.

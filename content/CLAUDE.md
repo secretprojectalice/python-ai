@@ -28,3 +28,4 @@ File formats are in [README.md](README.md); the lesson plan per module is in [do
 
 ## Quizzes
 - Options are shuffled server-side per learner and question (`shuffled_options`, stable across visits), so authoring order doesn't matter. Never write options that refer to their position ("all of the above").
+- **The correct option must not stand out by length** (in Modules 0–3 it was the longest in 82 of 103 questions, a pattern learners pick up). Make the distractors as specific and plausible as the answer, and vary where the correct option falls by length: across a quiz it should be the longest in about 1 question in 5, the shortest in about 1 in 5, and in between otherwise. Check the lengths before committing a quiz.

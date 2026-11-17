@@ -1,0 +1,26 @@
+{
+  "id": "msg_01ReadCaching",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Let me read the article on prompt caching."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Read",
+      "name": "read_document",
+      "input": {
+        "doc_id": "prompt-caching"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1000,
+    "output_tokens": 100
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "msg_01ReadMissing",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Missing",
+      "name": "read_document",
+      "input": {
+        "doc_id": "no-such-doc"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1000,
+    "output_tokens": 100
+  }
+}
