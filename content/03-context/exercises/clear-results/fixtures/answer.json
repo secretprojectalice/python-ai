@@ -1,0 +1,20 @@
+{
+  "id": "msg_06",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Page or cut large tool results before they reach the model [large-tool-results], cache the repeated prefix so it costs less [prompt-caching], and drop or summarize old turns [short-term-memory], because everything in the window is resent on every call [context-windows]."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 20,
+    "output_tokens": 60,
+    "cache_creation_input_tokens": 380,
+    "cache_read_input_tokens": 1550
+  }
+}

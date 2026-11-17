@@ -68,11 +68,11 @@ Platform work first: **6a** a shared corpus (~25 original short articles on agen
 |---|---|---|
 | 3.1 | What fills the window: system prompt, tool specs, history, tool results; counting tokens before a call with `count_tokens`; what happens at the limit | `context_report(...)`: tokens per part (system, tools, messages) and the share of the window used |
 | 3.2 | Prompt caching: prefix order (tools, system, messages), `cache_control` breakpoints, the minimum cacheable size (512 tokens on Haiku 5.5), what silently breaks the cache, `cache_read`/`cache_creation` usage | Cache breakpoints in an agent loop; a cost function that counts cached tokens |
-| 3.3 | Clearing old tool results: a short placeholder instead of the stale result, `tool_use`/`tool_result` pairs kept valid; clearing breaks the cache, so clear in batches; pointer to the API's context editing | `clear_old_results(messages, keep_last)` |
+| 3.3 | Clearing old tool results: a short placeholder instead of the stale result, `tool_use`/`tool_result` pairs kept valid; the model notes what it learned before results go; clearing breaks the cache, so clear in batches above a threshold; the API's context editing (`clear_tool_uses_20250919`, beta, Haiku/Sonnet/Opus 5.5) does it server-side | `clear_old_results(messages, keep_last)` and a threshold check in the loop |
 | 3.4 | Compaction: above a token threshold, summarize older turns, cut only at a safe point (never between a call and its result), the summary replaces them; server-side compaction is a beta for larger models only (not Haiku 5.5), so learners write their own | `compact(messages, ...)` with the summary call replayed from a fixture |
 | P3 | Research Assistant v3 (lesson 3.5, builds on the learner's own v2) | A token report per question, caching for the system prompt and tools, cost that counts cached tokens, clearing of old document reads, compaction above a threshold that still works with rollback |
 
-To verify while building: the exact error or stop reason at the window limit (3.1), and which models support the API's context editing (3.3). The platform proxy already forwards `count_tokens` and beta headers, and its cost tracking already counts cached tokens.
+The platform proxy already forwards `count_tokens` and beta headers, and its cost tracking already counts cached tokens.
 
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 

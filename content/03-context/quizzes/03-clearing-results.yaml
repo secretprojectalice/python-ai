@@ -1,0 +1,60 @@
+questions:
+  - id: delete-pair
+    type: single
+    prompt: "To save tokens, an agent deletes an old tool_result block from the conversation but keeps the tool_use that asked for it. What happens on the next call?"
+    options:
+      - { id: a, text: "The API rejects the request with a 400: every tool_use needs a matching tool_result" }
+      - { id: b, text: "The model sees an empty result and carries on" }
+      - { id: c, text: "The API fills in the missing result from its cache" }
+      - { id: d, text: "Nothing: the model ignores tool_use blocks from earlier turns" }
+    correct: [a]
+    explanation: |
+      tool_use and tool_result come in pairs, matched by id. Keep the block and replace only its content with a placeholder.
+
+  - id: placeholder
+    type: single
+    prompt: "Why does the placeholder say \"[cleared: call read_document again if you need this]\" rather than being an empty string?"
+    options:
+      - { id: a, text: "So the model knows the content was removed, not missing, and how to get it back" }
+      - { id: b, text: "The API rejects empty tool results" }
+      - { id: c, text: "So the cache can find the original result again" }
+      - { id: d, text: "So the next clear can skip it" }
+    correct: [a]
+    explanation: |
+      An empty result reads like "the tool found nothing". The placeholder says something was there and that calling the tool again brings it back.
+
+  - id: batches
+    type: single
+    prompt: "An agent clears every result except the newest one before every single call. What does this do to prompt caching?"
+    options:
+      - { id: a, text: "Every call changes an earlier result, so every call misses the cache from there on and writes it again" }
+      - { id: b, text: "Nothing: cleared results are not part of the cached prefix" }
+      - { id: c, text: "It makes caching cheaper, because the cached prefix is shorter" }
+      - { id: d, text: "The API refuses cache_control on conversations that were edited" }
+    correct: [a]
+    explanation: |
+      The cache is a prefix match, and each clear changes the prefix. Clear rarely, in batches above a threshold, and send the same cleared list until the next clear.
+
+  - id: copy
+    type: single
+    prompt: "Above the threshold, a loop sends a cleared copy of the messages for that one call, but keeps the full list for the loop. What happens next?"
+    options:
+      - { id: a, text: "The next call sends the full results again, so the requests flip between full and cleared, missing the cache each time" }
+      - { id: b, text: "Nothing: this is the recommended way, the full history stays available" }
+      - { id: c, text: "The API rejects a request that is bigger than the previous one" }
+      - { id: d, text: "The cleared results are sent twice" }
+    correct: [a]
+    explanation: |
+      The full list is still over the threshold, so the next call either sends it in full or clears it again, and the start of the request keeps changing. Replace the list the loop uses, so later calls start with exactly what the last one sent.
+
+  - id: clear-at-least
+    type: single
+    prompt: "In the API's context editing, what is `clear_at_least` for?"
+    options:
+      - { id: a, text: "To skip a clear that would free only a few tokens, since each clear costs a cache miss" }
+      - { id: b, text: "The number of newest tool results that stay in full" }
+      - { id: c, text: "The context size at which clearing starts" }
+      - { id: d, text: "The minimum length of a tool result that may be cleared" }
+    correct: [a]
+    explanation: |
+      `trigger` says when to clear and `keep` what stays. `clear_at_least` makes sure a clear frees enough tokens to be worth the cache write that follows.
