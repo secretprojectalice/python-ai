@@ -57,4 +57,4 @@ questions:
       - { id: d, text: "Files can't be changed by a prompt injection, unlike database rows" }
     correct: [b]
     explanation: |
-      Files are simple for the model and transparent for you. They're no safer by themselves: path checks and, in lesson 4.3, write rules keep them safe.
+      Files are simple for the model and transparent for you. They're no safer by themselves: path checks and, in lesson 4.2, write rules keep them safe.

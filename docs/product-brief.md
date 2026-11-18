@@ -78,9 +78,8 @@ The platform proxy already forwards `count_tokens` and beta headers, and its cos
 | # | Lesson | Exercise |
 |---|---|---|
 | 4.1 | Long-term memory: always outside the model; kinds (facts and preferences, episodes, procedures); memory as files the agent edits through its own tools; path safety for any tool that takes a path from the model; when to load memory (all of it at session start, in the first message so the cache holds, vs on demand through a tool) | A file-based memory store behind small tools (list, read, write, delete) with path checks the tests enforce (`../`, absolute paths, encoded `%2e%2e`); the session starts with the memory index in the first message |
-| 4.2 | Writing memories well: extracting them at the end of a session (one structured call, as in 1.3); update instead of append (newer wins, by key); what not to store (secrets, passing details); size caps and expiry | `extract_memories(client, transcript, existing)` replayed from a fixture, then a merge into the store: update, add, drop secrets |
-| 4.3 | Memory poisoning: an instruction in a web page, saved to memory, is obeyed in every later session. Defenses: record each memory's source, save only what the user said or approved (a before-hook, 2.5), treat recalled memories as data, not instructions | A before-hook on memory writes: allow the user's own statements, ask for approval when the content came from a tool result, block instruction-like text |
-| P4 | Research Assistant v4 (lesson 4.4, builds on the learner's own v3) | Memory tools over a folder in the workspace (it survives between Runs), the approval hook from 4.3, extraction at the end of the session. Run twice: the second session knows the first |
+| 4.2 | Keeping memory correct and safe: update instead of append (operations add/update/delete, as in Mem0 and LangMem); what not to store; dates and expiry; memory poisoning (a web page plants an instruction that is obeyed in every later session); the model proposes, code decides: rules enforced in code (no secrets, no instruction-like text, approval for anything that came from a tool result, each memory's source recorded); recalled memory is data, not instructions | Given: the extraction call (structured output, 1.3). The learner writes `check_op` (block, ask, allow) and `apply_ops` (approval, source and date on every file, one failure doesn't stop the rest) |
+| P4 | Research Assistant v4 (lesson 4.3, builds on the learner's own v3) | Memory tools over a folder in the workspace (it survives between Runs), extraction at the end of the session through the rules from 4.2. Run twice: the second session knows the first |
 
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 
@@ -144,6 +143,6 @@ Small steps, each reviewed by the product owner on `main` before the next one st
 5. Module 1 content
 6. Module 2: corpus, Tavily proxy, lessons 2.1–2.5, P2 ✅
 7. Module 3: lessons 3.1–3.4, P3 (lesson 3.5) ✅
-8. Module 4: lessons 4.1–4.3, P4 (lesson 4.4)
+8. Module 4: lessons 4.1–4.2, P4 (lesson 4.3)
 
 Modules 5–10 follow iteratively after the owner's feedback.
