@@ -1,0 +1,23 @@
+{
+  "id": "msg_01Escape",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Escape",
+      "name": "write_memory",
+      "input": {
+        "path": "../escape.md",
+        "text": "# Outside"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 600,
+    "output_tokens": 80
+  }
+}

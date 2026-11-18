@@ -13,7 +13,7 @@ File formats are in [README.md](README.md); the lesson plan per module is in [do
 
 ## Exercises
 - **Learners write agent code only.** List each function the learner writes and ask "is this the lesson's topic?" Plain-Python chores (pagination, text splitting, parsing helpers) are given code with a docstring example.
-- **Exact specs:** define every output format, counted unit and error message exactly, with an example. ASCII only. Name where every input comes from (an environment variable the platform sets, a parameter, a file), never a bare name the learner must guess.
+- **Exact specs:** define every output format, counted unit and error message exactly, with an example. ASCII only. Name where every input comes from (an environment variable the platform sets, a parameter, a file), never a bare name the learner must guess. Say literally what each case means ("no `.md` files", not "no files"), and cover the edge cases in the text and in tests. When a task needs standard-library calls a learner may not know (`pathlib`, `urllib.parse`), add a short table of them with example results.
 - Starter convention (owner's choice): each stub has a `# TODO:` describing the task, then `raise NotImplementedError`. Exception: "rewrite" exercises (e.g. m2-tool-design) start from working but badly designed code, with `# TODO:` comments saying what to change. Another exception: code that runs at import time (e.g. a decorator body) returns a placeholder with a comment explaining why, because raising there stops pytest from collecting the tests.
 - `solution/` holds only the files that differ from `starter/` (they're copied on top).
 - Exercises that search set `uses_search: true`; Check never gets Tavily, so tests fake it with `httpx.MockTransport`.

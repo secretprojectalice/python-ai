@@ -1,0 +1,27 @@
+{
+  "id": "msg_01Save",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "I'll save that."
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01Save",
+      "name": "write_memory",
+      "input": {
+        "path": "preferences.md",
+        "text": "# Prefers short answers with one code example\nPython developer, learning to build agents."
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 600,
+    "output_tokens": 80
+  }
+}

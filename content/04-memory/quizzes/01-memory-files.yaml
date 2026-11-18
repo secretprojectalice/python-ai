@@ -1,0 +1,60 @@
+questions:
+  - id: outside-the-model
+    type: single
+    prompt: "A user told an agent yesterday that they prefer metric units. Today's session starts with no memory. What does the model know about it?"
+    options:
+      - { id: a, text: "It remembers, because yesterday's conversation updated its weights" }
+      - { id: b, text: "Nothing" }
+      - { id: c, text: "It remembers if the same API key is used, since the provider keeps a profile per key" }
+      - { id: d, text: "It remembers for 24 hours, the lifetime of the provider's conversation cache" }
+    correct: [b]
+    explanation: |
+      The model doesn't learn during use, and each API call stands alone. Only text your code saved and puts back into the context carries over.
+
+  - id: kinds
+    type: single
+    prompt: "\"Before citing a source, check it was actually read\" is saved in memory. Which kind of memory is it?"
+    options:
+      - { id: a, text: "A fact about the user and their preferences" }
+      - { id: b, text: "An episode: what happened in a past session" }
+      - { id: c, text: "A procedure: how to do a recurring task well" }
+      - { id: d, text: "Short-term memory, kept for this session only" }
+    correct: [c]
+    explanation: |
+      Facts describe the user or the world, episodes describe what happened, procedures describe how to work. All three can live in long-term memory.
+
+  - id: dotdot-check
+    type: single
+    prompt: "A memory tool rejects any path that contains \"..\" and accepts the rest. Which path still escapes the folder?"
+    options:
+      - { id: a, text: "%2e%2e/secret.md, which only becomes ../ after decoding" }
+      - { id: b, text: "notes/../../secret.md" }
+      - { id: c, text: "projects/assistant.md" }
+      - { id: d, text: "None: rejecting \"..\" covers every way out of the folder, encoded or not" }
+    correct: [a]
+    explanation: |
+      Encoded paths, absolute paths and links all get past a string check. Decode, then resolve the path and check the result is inside the folder.
+
+  - id: where-to-load
+    type: single
+    prompt: "Where should the memory index go so that the prompt cache still works across sessions?"
+    options:
+      - { id: a, text: "At the start of the system prompt, so the model reads it first" }
+      - { id: b, text: "In the tool descriptions, so it's next to the memory tools" }
+      - { id: c, text: "In the first message, after the tools and the system prompt" }
+      - { id: d, text: "Anywhere: memory doesn't change, so it never breaks the cache" }
+    correct: [c]
+    explanation: |
+      Memory changes between sessions. Tools and the system prompt come first in the cached prefix and should be the same for every session; the first message is where sessions start to differ anyway.
+
+  - id: why-files
+    type: single
+    prompt: "What is the main advantage of keeping an agent's memory as small Markdown files?"
+    options:
+      - { id: a, text: "Files are faster to search than a database" }
+      - { id: b, text: "You can read, fix and diff what the agent believes, and the model knows how to use paths" }
+      - { id: c, text: "The API caches files automatically between sessions" }
+      - { id: d, text: "Files can't be changed by a prompt injection, unlike database rows" }
+    correct: [b]
+    explanation: |
+      Files are simple for the model and transparent for you. They're no safer by themselves: path checks and, in lesson 4.3, write rules keep them safe.
