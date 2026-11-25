@@ -1,0 +1,60 @@
+questions:
+  - id: compaction-index
+    type: single
+    prompt: "A session started with the memory index in its first message. After a compaction, the next first message has only the summary and the question. What happens?"
+    options:
+      - { id: a, text: "The API keeps the index from the first request in its cache" }
+      - { id: b, text: "The model no longer knows what's in memory" }
+      - { id: c, text: "The summary call always copies the index into the summary word for word" }
+      - { id: d, text: "The next request fails, because memory tools need the index in the history" }
+    correct: [b]
+    explanation: |
+      A compaction is a context reset. What must survive it has to be put back explicitly: the first message after a compaction starts with the index again.
+
+  - id: rollback-files
+    type: single
+    prompt: "A question writes a memory file, then fails with an API error. v3's rollback restores the messages. What about the file?"
+    options:
+      - { id: a, text: "It is deleted too, because the rollback restores the whole workspace as it was" }
+      - { id: b, text: "It is never written, because files are only written at the end of a session" }
+      - { id: c, text: "It stays, so the agent remembers a conversation the history no longer has" }
+      - { id: d, text: "The API refuses the write, since the question failed" }
+    correct: [c]
+    explanation: |
+      Rollback of messages doesn't undo side effects. Queue the writes and apply them only when the question succeeds.
+
+  - id: validate-early
+    type: single
+    prompt: "Writes are queued and applied when the answer is done. Why does _queue_write still call safe_path immediately?"
+    options:
+      - { id: a, text: "So the model sees a bad path as an error while it can still fix it" }
+      - { id: b, text: "safe_path creates the folder the file will go into" }
+      - { id: c, text: "To check that the file isn't too long" }
+      - { id: d, text: "It doesn't need to: apply_ops checks the path anyway, so this is only a speed-up" }
+    correct: [a]
+    explanation: |
+      Validate at queue time, apply later. An error after the answer is only a log line; an error now is a tool result the model can act on.
+
+  - id: one-gate
+    type: single
+    prompt: "Why do in-session memory writes go through apply_ops, the same function as the end-of-session extraction?"
+    options:
+      - { id: a, text: "apply_ops is faster than writing files directly" }
+      - { id: b, text: "One set of rules: a fix to a rule holds for every write" }
+      - { id: c, text: "The memory tools can't write files on their own" }
+      - { id: d, text: "So both kinds of write share one prompt cache entry and cost less" }
+    correct: [b]
+    explanation: |
+      Two paths to the same storage with different rules is how checks leak. One gate means secrets, planted instructions and tool content are handled the same everywhere.
+
+  - id: force-the-bug
+    type: single
+    prompt: "Why does main.py inject an outage after write_memory and set compact_at = 1, instead of waiting for these situations in normal use?"
+    options:
+      - { id: a, text: "The real API never fails, so failures have to be simulated" }
+      - { id: b, text: "Hidden tests can't check these bugs" }
+      - { id: c, text: "To make the Run cheaper, since forced compactions use fewer tokens" }
+      - { id: d, text: "Timing bugs are rare by chance; forcing the timing shows them every Run and proves the fix" }
+    correct: [d]
+    explanation: |
+      A failure right after a write, a compaction at the wrong moment: both are rare and hard to catch by waiting. A scenario that forces them turns a rare bug into a repeatable check.

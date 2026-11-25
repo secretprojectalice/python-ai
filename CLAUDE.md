@@ -21,7 +21,7 @@ Area rules live next to the code and load when you work there: [backend/CLAUDE.m
 - [x] Step 5: Module 1. Sub-steps: 5a lesson plan ✅ (in the brief) · 5b `AGENT_MODEL` in run env ✅ · 5c lesson 1.1 ✅ · 5d lesson 1.2 ✅ · 5e lesson 1.3 ✅ · 5f lesson 1.4 ✅ · 5g project step P1 ✅
 - [x] Step 6: Module 2. Sub-steps: 6a corpus ✅ · 6b-1 Tavily through the proxy (backend) ✅ · 6b-2 no-key hint on the exercise page ✅ · 6c lesson 2.1 ✅ · 6d lesson 2.2 ✅ · 6e lesson 2.3 ✅ · 6f lesson 2.4 ✅ · 6g lesson 2.5 ✅ · 6h project step P2 ✅
 - [x] Step 7: Module 3. Sub-steps: 7a lesson plan ✅ (in the brief) · 7b lesson 3.1 ✅ · 7c lesson 3.2 ✅ · 7d lesson 3.3 ✅ · 7e lesson 3.4 ✅ · 7f project step P3 (lesson 3.5) ✅
-- [ ] Step 8: Module 4. Sub-steps: 8a lesson plan ✅ (in the brief) · 8b lesson 4.1 ✅ · 8c lesson 4.2 ✅ · 8d project step P4 (lesson 4.3)
+- [x] Step 8: Module 4. Sub-steps: 8a lesson plan ✅ (in the brief) · 8b lesson 4.1 ✅ · 8c lesson 4.2 ✅ · 8d project step P4 (lesson 4.3) ✅
 - Parked on branch `tests/check-text-retrofit` (not merged, owner's choice): `check_text` in 7 earlier exercises' tests, plus a `hint` argument and a clear message for non-str output. Merge it when learners find test failures hard to read; re-run the content check after merging.
 
 ## Key decisions (summary)

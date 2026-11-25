@@ -1,0 +1,20 @@
+{
+  "id": "msg_01Summary",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Q: what is prompt caching? Read [prompt-caching]: the API reuses an unchanged prefix."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 100,
+    "output_tokens": 200,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 5000
+  }
+}

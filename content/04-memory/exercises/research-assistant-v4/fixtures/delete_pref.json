@@ -1,0 +1,22 @@
+{
+  "id": "msg_01Del",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01Del",
+      "name": "delete_memory",
+      "input": {
+        "path": "preferences.md"
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1000,
+    "output_tokens": 100
+  }
+}
