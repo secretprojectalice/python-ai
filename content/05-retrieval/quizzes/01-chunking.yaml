@@ -1,0 +1,60 @@
+questions:
+  - id: whole-documents
+    type: single
+    prompt: "An agent's search returns the three best whole documents for a question about one detail. What is the main problem?"
+    options:
+      - { id: a, text: "The search returns only one document per call, so the other two are dropped" }
+      - { id: b, text: "Most of what's sent is beside the point, burying the passage" }
+      - { id: c, text: "Whole documents can't be cited" }
+      - { id: d, text: "The model rejects tool results longer than one page" }
+    correct: [b]
+    explanation: |
+      A detail lives in one passage. Whole documents dilute the match, fill the context you pay for on every turn, and bury the passage in the middle.
+
+  - id: chunk-size
+    type: single
+    prompt: "You shrink chunks from whole sections to single sentences. What do you most likely lose?"
+    options:
+      - { id: a, text: "Context: \"this method fails\" no longer names the method" }
+      - { id: b, text: "Precision: each one-sentence chunk now matches many more topics than before" }
+      - { id: c, text: "Nothing, because smaller chunks are always better for retrieval quality" }
+      - { id: d, text: "Keyword search, since single sentences contain too few words to score" }
+    correct: [a]
+    explanation: |
+      Small chunks are precise but may not make sense alone. Large chunks are self-contained but diluted. Start around a few hundred tokens and measure.
+
+  - id: overlap
+    type: single
+    prompt: "What does overlap between neighbouring chunks protect against?"
+    options:
+      - { id: a, text: "Duplicate chunks of one document filling the top search results" }
+      - { id: b, text: "Chunks too short to embed" }
+      - { id: c, text: "An answer split across a boundary: setup in one chunk, conclusion in the next" }
+      - { id: d, text: "Headings separated from their section's first paragraph by a page break in the file" }
+    correct: [c]
+    explanation: |
+      Repeating a sentence across the boundary lets either chunk carry the link. It also makes neighbours look alike, which lesson 5.2 deals with.
+
+  - id: title-in-text
+    type: single
+    prompt: "Why does each chunk's text start with \"<title> > <heading>\"?"
+    options:
+      - { id: a, text: "The API requires a title in every tool result" }
+      - { id: b, text: "It's read alone, so it must say what it's about: for the search and for the model" }
+      - { id: c, text: "So chunks sort alphabetically" }
+      - { id: d, text: "To make every chunk exactly as long as the others" }
+    correct: [b]
+    explanation: |
+      Key words may appear only in the title or heading, and a passage without them can be ambiguous. Lesson 5.3 adds a sentence of model-written context for the same reason.
+
+  - id: keep-id
+    type: single
+    prompt: "Each chunk keeps its document id and position, like prompt-caching#2. What does that make possible?"
+    options:
+      - { id: a, text: "Faster keyword matching, because ids are indexed separately from text" }
+      - { id: b, text: "Smaller chunks" }
+      - { id: c, text: "Skipping the embedding step for chunks the search has seen before" }
+      - { id: d, text: "Citing the source and fetching its neighbours" }
+    correct: [d]
+    explanation: |
+      Without the id and position, a retrieved passage is an orphan: it can't be cited, checked or expanded.

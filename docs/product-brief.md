@@ -81,6 +81,17 @@ The platform proxy already forwards `count_tokens` and beta headers, and its cos
 | 4.2 | Keeping memory correct and safe: update instead of append (operations add/update/delete, as in Mem0 and LangMem); what not to store; dates and expiry; memory poisoning (a web page plants an instruction that is obeyed in every later session); the model proposes, code decides: rules enforced in code (no secrets, no instruction-like text, approval for anything that came from a tool result, each memory's source recorded); recalled memory is data, not instructions | Given: the extraction call (structured output, 1.3). The learner writes `check_op` (block, ask, allow) and `apply_ops` (approval, source and date on every file, one failure doesn't stop the rest) |
 | P4 | Research Assistant v4 (lesson 4.3, builds on the learner's own v3) | Starts from memory wired the simple way; Run triggers two bugs and prints BUG (a failed question leaves a memory file behind; the first message after compaction loses the memory index). The learner fixes both: the index in every first message, and memory writes queued during a question and applied through 4.2's rules only when it succeeds. Run then prints OK; run twice and the second session knows the first |
 
+**Module 5** (retrieval over the bundled corpus; Module 2 searched by counting keyword matches, Module 4 kept memory as files without embeddings). Already covered, not repeated: keyword search over the corpus (2.4), citations as `[id]` checked in code (2.6), structured outputs (1.3), context limits (Module 3). Anthropic has no embeddings model: embeddings come from a small local model baked into the sandbox image (no key, works offline); hosted embedding APIs (Voyage AI, which Anthropic's docs point to) are mentioned as the production option. Hidden tests use a fake embedder.
+| # | Lesson | Exercise |
+|---|---|---|
+| 5.1 | Chunking: why whole documents retrieve badly; splitting at headings and paragraphs, chunk size, overlap; each chunk keeps its document id, title and heading | `chunk_document(doc)` into chunks with ids like `prompt-caching#2` |
+| 5.2 | Embeddings and vector search: what a vector means, cosine similarity, query vs document embeddings, an in-memory index (no vector database at this size), where semantic search beats keywords and where it loses (exact names and ids); MMR (Maximal Marginal Relevance) so overlapping chunks of one document don't fill the top-k (one chunk per document as the simple alternative) | `VectorIndex` with `add` and `search(query, k, diverse=False)`, the embed function passed in |
+| 5.3 | Better retrieval: hybrid keyword + vector with reciprocal rank fusion, contextual retrieval (a line of context added to each chunk before embedding), reranking the top results | `fuse(rankings)`, and contextualizing chunks with one replayed model call |
+| 5.4 | Grounded answers: results as `search_result` blocks with API citations, reading the citations from the response, saying "not found" when retrieval finds nothing; citations can't be combined with structured outputs | A search tool that returns `search_result` blocks, and extracting the citations |
+| P5 | Research Assistant v5 (lesson 5.5, builds on the learner's own v4) | Corpus retrieval through the index; API citations replace v2's `[id]` regex check (an explicit swap); a Run compares keyword and hybrid results for the same questions |
+
+Platform work before 5.2: an embedding library and a small model in the sandbox image (measure the image growth first; the model is baked in, since runs reach only the gateway and checks have no network).
+
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 
 ## 5. Key Features (MVP)
@@ -144,5 +155,6 @@ Small steps, each reviewed by the product owner on `main` before the next one st
 6. Module 2: corpus, Tavily proxy, lessons 2.1–2.5, P2 ✅
 7. Module 3: lessons 3.1–3.4, P3 (lesson 3.5) ✅
 8. Module 4: lessons 4.1–4.2, P4 (lesson 4.3) ✅
+9. Module 5: lessons 5.1–5.4, P5 (lesson 5.5)
 
-Modules 5–10 follow iteratively after the owner's feedback.
+Modules 6–10 follow iteratively after the owner's feedback.
