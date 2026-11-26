@@ -3,3 +3,4 @@ anthropic
 pydantic
 httpx
 pytest
+fastembed  # local embeddings (ONNX, no PyTorch) for Module 5

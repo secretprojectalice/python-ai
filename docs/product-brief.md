@@ -90,7 +90,7 @@ The platform proxy already forwards `count_tokens` and beta headers, and its cos
 | 5.4 | Grounded answers: results as `search_result` blocks with API citations, reading the citations from the response, saying "not found" when retrieval finds nothing; citations can't be combined with structured outputs | A search tool that returns `search_result` blocks, and extracting the citations |
 | P5 | Research Assistant v5 (lesson 5.5, builds on the learner's own v4) | Corpus retrieval through the index; API citations replace v2's `[id]` regex check (an explicit swap); a Run compares keyword and hybrid results for the same questions |
 
-Platform work before 5.2: an embedding library and a small model in the sandbox image (measure the image growth first; the model is baked in, since runs reach only the gateway and checks have no network).
+Platform work before 5.2 ✅: `fastembed` with `BAAI/bge-small-en-v1.5` (384-number vectors) in the sandbox image, the model baked in at build time since runs reach only the gateway and checks have no network. The image grew from 173 MB to 508 MB; container start time is unchanged.
 
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 

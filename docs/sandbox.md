@@ -108,7 +108,10 @@ sequenceDiagram
 ## 4. Safety limits (every container)
 Non-root user (uid 10001) · 1 CPU · 1 GB RAM, no swap · max 256 processes · all Linux capabilities dropped · `no-new-privileges` · read-only root filesystem (only `/tmp` is writable, 64 MB) · **network:** `check` runs have none; `run` runs join the internal `academy-sandbox` network, where the only reachable host is the LLM gateway (see [llm-proxy.md](llm-proxy.md)) · hard kill on timeout.
 
-## 5. Output path: from `print()` to the browser
+## 5. What the image contains
+`python:3.12-slim` plus the libraries pinned in `sandbox-image/requirements.txt`: `anthropic`, `pydantic`, `httpx`, `pytest`, and `fastembed` with the embedding model `BAAI/bge-small-en-v1.5` (384 numbers per vector) for Module 5. The model is downloaded at build time into `/opt/models` (`FASTEMBED_CACHE_PATH`, with `HF_HUB_OFFLINE=1`), because runs reach only the gateway and checks have no network. It adds about 330 MB (173 MB to 508 MB); container start time is unchanged (about 0.25 s).
+
+## 6. Output path: from `print()` to the browser
 
 Output travels through a chain of pipes and async generators. Each link passes small chunks on as soon as they arrive, which is what makes the output appear live.
 
