@@ -1,0 +1,60 @@
+questions:
+  - id: same-model
+    type: single
+    prompt: "You indexed your chunks with one embedding model and switch the query side to a newer, better model. What happens?"
+    options:
+      - { id: a, text: "Results improve, because the queries are now embedded better" }
+      - { id: b, text: "Results become meaningless: vectors from different models can't be compared" }
+      - { id: c, text: "The index converts the old vectors to the new model on the fly, as it searches" }
+      - { id: d, text: "Nothing changes, since cosine similarity ignores the model" }
+    correct: [b]
+    explanation: |
+      Each model has its own vector space. Changing the model means re-embedding every stored chunk.
+
+  - id: query-passage
+    type: single
+    prompt: "Why do retrieval APIs ask whether a text is a query or a passage (document)?"
+    options:
+      - { id: a, text: "Passages are billed at a lower price than queries" }
+      - { id: b, text: "Queries must be shorter than 100 words" }
+      - { id: c, text: "Questions and the passages answering them differ; models embed each accordingly" }
+      - { id: d, text: "Only passages are stored, so only they need a vector; queries are compared as text" }
+    correct: [c]
+    explanation: |
+      Retrieval models are trained for the asymmetry between a question and the passage that answers it. Embed stored texts as passages and questions as queries.
+
+  - id: threshold
+    type: single
+    prompt: "Your search keeps only results with a cosine score above 0.7. What's the problem?"
+    options:
+      - { id: a, text: "Scores vary by model, length and topic, so no single cutoff fits" }
+      - { id: b, text: "Cosine scores are always above 0.9 for relevant results, so 0.7 lets everything through" }
+      - { id: c, text: "Thresholds make the vector index slower than a plain linear scan through all chunks" }
+      - { id: d, text: "The API rejects queries that come with a score threshold" }
+    correct: [a]
+    explanation: |
+      A fixed cutoff drops good results for some questions and lets noise through for others. Rank by score, take the top k, and let the model judge relevance.
+
+  - id: keyword-wins
+    type: single
+    prompt: "Which query is keyword search most likely to handle better than vector search?"
+    options:
+      - { id: a, text: "\"How do I make my agent cheaper to run?\"" }
+      - { id: b, text: "\"My login broke after I forgot my credentials\"" }
+      - { id: c, text: "\"Explain the idea behind letting a person approve risky actions\"" }
+      - { id: d, text: "\"ERR_TOOL_TIMEOUT_429\"" }
+    correct: [d]
+    explanation: |
+      Vectors capture general meaning and are weak on exact strings such as error codes, ids and tool names. Lesson 5.3 combines both kinds of search.
+
+  - id: mmr
+    type: single
+    prompt: "What does MMR (Maximal Marginal Relevance) trade off when it picks search results?"
+    options:
+      - { id: a, text: "Speed against accuracy, by comparing fewer vectors" }
+      - { id: b, text: "Relevance against variety: each pick avoids chunks like those already picked" }
+      - { id: c, text: "Keyword matches against vector matches" }
+      - { id: d, text: "Passage embeddings against query embeddings" }
+    correct: [b]
+    explanation: |
+      λ = 1 is the plain ranking; lower values prefer variety. It pays off with near-duplicates; on a clean collection it can push out right answers, so measure it.

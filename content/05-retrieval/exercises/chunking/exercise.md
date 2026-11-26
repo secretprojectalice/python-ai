@@ -42,8 +42,11 @@ list[Chunk] for the whole document   returned
 For example, this document (each section has one short paragraph, so each becomes one chunk):
 
 ```python
-doc = Document("prompt-caching", "Prompt caching",
-               "Agents resend the same prompt.\n\n## How it works\n\nMark a point as cacheable.")
+doc = Document(
+    "prompt-caching",
+    "Prompt caching",
+    "Agents resend the same prompt.\n\n## How it works\n\nMark a point as cacheable.",
+)
 
 split_sections(doc.text)
 # [("Introduction", "Agents resend the same prompt."), ("How it works", "Mark a point as cacheable.")]
