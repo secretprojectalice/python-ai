@@ -11,7 +11,13 @@ import { isBoolean, useStoredState } from "@/lib/useStoredState";
 export function AppLayout() {
   const profile = useProfile();
   const location = useLocation();
-  const [outlineOpen, setOutlineOpen] = useStoredState("academy.outlineOpen", true, isBoolean);
+  // Exercise pages remember their own choice and start with the outline hidden: the editor
+  // and instructions get the width. Lessons and other pages keep theirs.
+  const [pageOutline, setPageOutline] = useStoredState("academy.outlineOpen", true, isBoolean);
+  const [exerciseOutline, setExerciseOutline] = useStoredState("academy.outlineOpenExercise", false, isBoolean);
+  const onExercise = location.pathname.startsWith("/exercises/");
+  const outlineOpen = onExercise ? exerciseOutline : pageOutline;
+  const setOutlineOpen = onExercise ? setExerciseOutline : setPageOutline;
 
   if (profile.isPending) return <FullPage><Loader2 className="h-5 w-5 animate-spin" /></FullPage>;
   if (profile.isError)
