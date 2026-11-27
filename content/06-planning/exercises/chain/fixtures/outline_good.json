@@ -1,0 +1,18 @@
+{
+  "id": "msg_01Outline",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "- What a prompt cache is\n- What breaks it\n- What it saves"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 60,
+    "output_tokens": 40
+  }
+}

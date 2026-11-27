@@ -1,0 +1,18 @@
+{
+  "id": "msg_01Article",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "A prompt cache keeps the start of a prompt.\n\nA timestamp breaks it.\n\nIt cuts cost."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 60,
+    "output_tokens": 40
+  }
+}

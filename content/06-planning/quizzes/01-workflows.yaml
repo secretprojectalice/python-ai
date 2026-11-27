@@ -1,0 +1,60 @@
+questions:
+  - id: workflow-or-agent
+    type: single
+    prompt: "Which of these is a workflow rather than an agent?"
+    options:
+      - { id: a, text: "A support bot that decides which tools to call until the problem is solved" }
+      - { id: b, text: "A pipeline that always extracts fields, then validates them, then saves them" }
+      - { id: c, text: "Your Research Assistant searching until it can answer" }
+      - { id: d, text: "A coding assistant that chooses which files to open next based on what it found" }
+    correct: [b]
+    explanation: |
+      The steps are fixed in code. In the others, the model decides what to do next.
+
+  - id: node-returns
+    type: single
+    prompt: "What should a LangGraph node return?"
+    options:
+      - { id: a, text: "The whole state, with its changes applied" }
+      - { id: b, text: "The name of the next node" }
+      - { id: c, text: "Only the fields it changes; LangGraph merges them into the state" }
+      - { id: d, text: "Nothing: it changes the state dictionary in place" }
+    correct: [c]
+    explanation: |
+      A node returns a partial update. Returning the next node's name is what a conditional edge's function does.
+
+  - id: gate
+    type: single
+    prompt: "Why put a gate in code between the outline step and the write step?"
+    options:
+      - { id: a, text: "It stops a bad outline before you pay for the write call" }
+      - { id: b, text: "LangGraph requires a check between any two nodes that call a model" }
+      - { id: c, text: "It makes the outline call faster, because the model knows a check follows" }
+      - { id: d, text: "So the model can fix its own outline without another call to the API" }
+    correct: [a]
+    explanation: |
+      A gate costs nothing and catches a bad intermediate result early.
+
+  - id: conditional-edge
+    type: single
+    prompt: "In add_conditional_edges(\"outline\", gate, [\"write\", \"reject\"]), what does gate return?"
+    options:
+      - { id: a, text: "True or False" }
+      - { id: b, text: "The name of the node to run next, \"write\" or \"reject\"" }
+      - { id: c, text: "The updated state, with the outline marked as checked or not" }
+      - { id: d, text: "A list of every node the graph may run after this one, for drawing" }
+    correct: [b]
+    explanation: |
+      The routing function returns a node name. The list tells LangGraph which names are possible.
+
+  - id: when-graph
+    type: single
+    prompt: "You have three fixed steps and no branches, loops or pauses. What does the lesson suggest?"
+    options:
+      - { id: a, text: "Always use a graph, because LangGraph makes each model call cheaper and faster to run" }
+      - { id: b, text: "Use an agent, so the model can reorder the steps when it helps" }
+      - { id: c, text: "Use a graph only if each step calls a different model" }
+      - { id: d, text: "A plain function is fine; a graph pays off with branches, loops and pauses" }
+    correct: [d]
+    explanation: |
+      Start with the simplest solution. The graph's value is structure you can branch, loop, pause and inspect.

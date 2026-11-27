@@ -1,0 +1,18 @@
+{
+  "id": "msg_01Prose",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Prompt caching reuses the start of a prompt. It saves money."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 60,
+    "output_tokens": 40
+  }
+}
