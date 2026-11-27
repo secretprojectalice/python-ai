@@ -1,0 +1,60 @@
+questions:
+  - id: why-eval
+    type: single
+    prompt: "An agent's answers got worse after you changed the chunk size. What is the most direct way to see whether retrieval is the cause?"
+    options:
+      - { id: a, text: "Read a few answers before and after, and judge whether they feel better or worse" }
+      - { id: b, text: "Run a labelled question set and compare the hit rate before and after" }
+      - { id: c, text: "Switch to a larger model" }
+      - { id: d, text: "Count the tokens in each search result to see whether they grew" }
+    correct: [b]
+    explanation: |
+      Measure retrieval on its own: if the right documents still reach the top k, the problem is in generation; if they don't, the chunk size change hurt retrieval.
+
+  - id: bm25
+    type: single
+    prompt: "Which change does BM25 make compared with counting how often each query word appears?"
+    options:
+      - { id: a, text: "It compares the meaning of words with embeddings" }
+      - { id: b, text: "It only counts words in titles and headings" }
+      - { id: c, text: "Rare words weigh more, repeats add less and less, and long texts don't win by size" }
+      - { id: d, text: "It ignores word order" }
+    correct: [c]
+    explanation: |
+      Inverse document frequency, saturation and length normalization. It is still keyword search, which is why it complements vectors.
+
+  - id: rrf
+    type: single
+    prompt: "Why does reciprocal rank fusion use positions instead of adding the BM25 and cosine scores?"
+    options:
+      - { id: a, text: "The scores are on different scales" }
+      - { id: b, text: "Positions are faster to compute than scores for large collections of chunks" }
+      - { id: c, text: "Cosine scores are always smaller than one, so adding them would change nothing" }
+      - { id: d, text: "BM25 doesn't produce a score, only an order of results" }
+    correct: [a]
+    explanation: |
+      A BM25 score of 7.3 and a cosine of 0.71 can't be added meaningfully. 1 / (60 + rank) only needs the order.
+
+  - id: rerank-wide
+    type: single
+    prompt: "Why does a reranker look at the top 20 results instead of the whole collection?"
+    options:
+      - { id: a, text: "The API limits a request to 20 passages" }
+      - { id: b, text: "It's slower and more accurate: the fast first search narrows the field" }
+      - { id: c, text: "Only the top 20 have embeddings" }
+      - { id: d, text: "A reranker can only reorder results, so it needs exactly twenty of them as its input" }
+    correct: [b]
+    explanation: |
+      Retrieve wide with a cheap search, rerank the candidates with the expensive judge, keep the top few.
+
+  - id: rerank-fallback
+    type: single
+    prompt: "Your LLM reranker's answer is cut off by max_tokens. What should the search return?"
+    options:
+      - { id: a, text: "Nothing, and raise an error so the agent stops" }
+      - { id: b, text: "Whatever ids could be parsed from the partial answer, even if that means fewer results" }
+      - { id: c, text: "The candidates in their original order, cut to the usual number" }
+      - { id: d, text: "A second call to the reranker with a higher max_tokens, repeated until it works" }
+    correct: [c]
+    explanation: |
+      A broken reranker should cost quality, not results: fall back to the order the first search produced.

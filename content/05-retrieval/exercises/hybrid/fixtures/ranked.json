@@ -1,0 +1,18 @@
+{
+  "id": "msg_01Ranked",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"ids\": [\"tools#0\", \"caching#1\", \"caching#0\"]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 30
+  }
+}

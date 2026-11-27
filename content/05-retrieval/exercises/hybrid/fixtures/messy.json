@@ -1,0 +1,18 @@
+{
+  "id": "msg_01Messy",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"ids\": [\"memory#9\", \"tools#0\", \"tools#0\"]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 400,
+    "output_tokens": 30
+  }
+}
