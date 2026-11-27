@@ -1,0 +1,60 @@
+questions:
+  - id: api-vs-written
+    type: single
+    prompt: "Why are API citations more trustworthy than ids the model writes in square brackets?"
+    options:
+      - { id: a, text: "The quoted text is copied from your search result by the API, not written by the model" }
+      - { id: b, text: "The model is not allowed to cite a document it didn't search, so every id it writes is valid" }
+      - { id: c, text: "API citations are checked by a second model before they are returned" }
+      - { id: d, text: "Bracketed ids can't be found with a regular expression" }
+    correct: [a]
+    explanation: |
+      With written ids, the model picks both the claim and the id. With API citations, cited_text comes from your search result, so it can't be misquoted.
+
+  - id: paragraph-blocks
+    type: single
+    prompt: "Why split each chunk into one text block per paragraph inside a search_result?"
+    options:
+      - { id: a, text: "The API rejects text blocks longer than one paragraph, so long chunks must be split first" }
+      - { id: b, text: "The model cites whole text blocks, so smaller blocks give precise citations" }
+      - { id: c, text: "Paragraph blocks are cheaper" }
+      - { id: d, text: "Each text block becomes a separate search result with its own source and title" }
+    correct: [b]
+    explanation: |
+      The text block is the smallest unit the model can cite. One block per chunk would always cite the whole chunk.
+
+  - id: no-citations
+    type: single
+    prompt: "An answer comes back with no citations at all. What does that tell you?"
+    options:
+      - { id: a, text: "The citations were left out to save output tokens" }
+      - { id: b, text: "The search tool failed and should be retried" }
+      - { id: c, text: "It isn't grounded: an honest 'not covered', or an answer from the model's own knowledge" }
+      - { id: d, text: "The answer is correct, because the model only skips citations for well-known facts" }
+    correct: [c]
+    explanation: |
+      Without citations, nothing ties the answer to your documents. Show it differently or not at all.
+
+  - id: structured
+    type: single
+    prompt: "You enable citations on your search results and also set output_config.format with a JSON schema. What happens?"
+    options:
+      - { id: a, text: "The citations are added to the JSON" }
+      - { id: b, text: "The JSON schema is ignored and the answer is plain text" }
+      - { id: c, text: "The API returns a 400 error" }
+      - { id: d, text: "It works, but the citations only point to whole documents" }
+    correct: [c]
+    explanation: |
+      Citations interleave with text, which conflicts with strict JSON. Choose per call: citations or structured output.
+
+  - id: what-proves
+    type: single
+    prompt: "Every sentence of an answer has a citation. What does that prove?"
+    options:
+      - { id: a, text: "Where each sentence came from, not that the conclusion is right" }
+      - { id: b, text: "That the answer is correct" }
+      - { id: c, text: "That the search found every relevant passage in the collection" }
+      - { id: d, text: "That the model used no knowledge of its own anywhere in the answer, including in how it joined the passages" }
+    correct: [a]
+    explanation: |
+      True passages can still be combined into a wrong conclusion. Citations make that checkable; they don't rule it out.

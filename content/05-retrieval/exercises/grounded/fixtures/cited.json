@@ -1,0 +1,48 @@
+{
+  "id": "msg_01Cited",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "The API reuses an unchanged prefix",
+      "citations": [
+        {
+          "type": "search_result_location",
+          "source": "caching#1",
+          "title": "Prompt caching > How it works",
+          "cited_text": "The API reuses an unchanged prefix.",
+          "search_result_index": 0,
+          "start_block_index": 0,
+          "end_block_index": 1
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": ", and a timestamp at the start breaks it",
+      "citations": [
+        {
+          "type": "search_result_location",
+          "source": "caching#2",
+          "title": "Prompt caching > Pitfalls",
+          "cited_text": "A timestamp changes every call.",
+          "search_result_index": 1,
+          "start_block_index": 0,
+          "end_block_index": 1
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 900,
+    "output_tokens": 80
+  }
+}
