@@ -23,7 +23,7 @@ Area rules live next to the code and load when you work there: [backend/CLAUDE.m
 - [x] Step 7: Module 3. Sub-steps: 7a lesson plan ✅ (in the brief) · 7b lesson 3.1 ✅ · 7c lesson 3.2 ✅ · 7d lesson 3.3 ✅ · 7e lesson 3.4 ✅ · 7f project step P3 (lesson 3.5) ✅
 - [x] Step 8: Module 4. Sub-steps: 8a lesson plan ✅ (in the brief) · 8b lesson 4.1 ✅ · 8c lesson 4.2 ✅ · 8d project step P4 (lesson 4.3) ✅
 - [x] Step 9: Module 5. Sub-steps: 9a lesson plan ✅ (in the brief) · 9b lesson 5.1 ✅ · 9c embedding model in the sandbox image ✅ · 9d lesson 5.2 ✅ · 9e lesson 5.3 ✅ · 9f lesson 5.4 ✅ · 9g project step P5 (lesson 5.5) ✅
-- [ ] Step 10: Module 6. Sub-steps: 10a lesson plan ✅ (in the brief) · 10b LangGraph in the sandbox image ✅ · 10c lesson 6.1 ✅ · 10d lesson 6.2 · 10e lesson 6.3 · 10f lesson 6.4 · 10g project step P6 (lesson 6.5)
+- [ ] Step 10: Module 6. Sub-steps: 10a lesson plan ✅ (in the brief) · 10b LangGraph in the sandbox image ✅ · 10c lesson 6.1 ✅ · 10d lesson 6.2 ✅ · 10e lesson 6.3 · 10f lesson 6.4 · 10g project step P6 (lesson 6.5)
 - Parked on branch `tests/check-text-retrofit` (not merged, owner's choice): `check_text` in 7 earlier exercises' tests, plus a `hint` argument and a clear message for non-str output. Merge it when learners find test failures hard to read; re-run the content check after merging.
 
 ## Key decisions (summary)

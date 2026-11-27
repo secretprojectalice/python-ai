@@ -1,0 +1,60 @@
+questions:
+  - id: why-route
+    type: single
+    prompt: "Most questions to your assistant are short definitions. Why add a router in front of Sonnet?"
+    options:
+      - { id: a, text: "Easy questions go to Haiku at a fraction of the cost; Sonnet answers only the hard ones" }
+      - { id: b, text: "Sonnet can't answer short questions" }
+      - { id: c, text: "A router makes every answer better" }
+      - { id: d, text: "LangGraph needs a router in front of any node that calls a model, so it knows which model to use" }
+    correct: [a]
+    explanation: |
+      Sonnet costs 20 times as much per token. A cheap classifier pays for itself when most inputs are easy.
+
+  - id: unsure
+    type: single
+    prompt: "The classifier returns a label you didn't expect. Where should route send the question?"
+    options:
+      - { id: a, text: "To the cheap path, to save money" }
+      - { id: b, text: "Raise an error, so a wrong label is never answered" }
+      - { id: c, text: "Back to classify, until the model returns one of the known labels" }
+      - { id: d, text: "To the capable path" }
+    correct: [d]
+    explanation: |
+      A hard question on the cheap path costs quality; an easy one on the capable path only costs a bit more.
+
+  - id: send
+    type: single
+    prompt: "What does returning [Send(\"search\", {\"part\": p}) for p in parts] from a conditional edge do?"
+    options:
+      - { id: a, text: "Runs search once with all the parts in one list" }
+      - { id: b, text: "Starts one search branch per part, each with its own input, in parallel" }
+      - { id: c, text: "Sends the parts to the model as parallel tool calls, all in one turn of the conversation" }
+      - { id: d, text: "Queues the parts so search handles them one after another" }
+    correct: [b]
+    explanation: |
+      Each Send starts a branch with its own small input. The graph, not the model, decides to run them.
+
+  - id: reducer
+    type: single
+    prompt: "Three search branches return {\"found\": [...]} in the same step, and found has no reducer. What happens?"
+    options:
+      - { id: a, text: "LangGraph raises InvalidUpdateError" }
+      - { id: b, text: "The last branch to finish wins" }
+      - { id: c, text: "The lists are added together automatically" }
+      - { id: d, text: "Only the first branch's result is kept, and the others are dropped without a warning" }
+    correct: [a]
+    explanation: |
+      A plain field takes one value per step. Annotated[list[str], operator.add] tells LangGraph to add the lists.
+
+  - id: fan-in
+    type: single
+    prompt: "After the search branches comes search -> answer. How many times does answer run?"
+    options:
+      - { id: a, text: "Once per branch" }
+      - { id: b, text: "Once, after every branch has finished, with all of their results already merged" }
+      - { id: c, text: "Once, as soon as the first branch finishes, so the answer arrives sooner" }
+      - { id: d, text: "It depends on whether the branches finish in the order they were sent" }
+    correct: [b]
+    explanation: |
+      The branches run in one step; the next node runs once, with all their results merged.
