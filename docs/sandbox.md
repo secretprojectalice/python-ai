@@ -111,6 +111,8 @@ Non-root user (uid 10001) · 1 CPU · 1 GB RAM, no swap · max 256 processes · 
 ## 5. What the image contains
 `python:3.12-slim` plus the libraries pinned in `sandbox-image/requirements.txt`: `anthropic`, `pydantic`, `httpx`, `pytest`, and `fastembed` with the embedding model `BAAI/bge-small-en-v1.5` (384 numbers per vector) for Module 5. The model is downloaded at build time into `/opt/models` (`FASTEMBED_CACHE_PATH`, with `HF_HUB_OFFLINE=1`), because runs reach only the gateway and checks have no network. It adds about 330 MB (173 MB to 508 MB); container start time is unchanged (about 0.25 s).
 
+`langgraph` (1.2.24, with `langgraph-checkpoint` and `langchain-core` as dependencies) is there for Module 6: graphs, checkpoints and interrupts; nodes still call the raw `anthropic` SDK. It adds about 50 MB (508 MB to 558 MB). Importing it takes about 2 s under the sandbox's 1 CPU. LangSmith tracing stays off (no `LANGSMITH_*` variables are set), so it makes no network calls.
+
 ## 6. Output path: from `print()` to the browser
 
 Output travels through a chain of pipes and async generators. Each link passes small chunks on as soon as they arrive, which is what makes the output appear live.

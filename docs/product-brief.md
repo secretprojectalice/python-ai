@@ -27,7 +27,7 @@ Module → lessons (15–30 min) → each lesson: reading, 3–5 question quiz, 
 | 3 | Context engineering | Context window management |
 | 4 | Memory | Short- and long-term memory |
 | 5 | RAG | Retrieval over bundled corpus, citations |
-| 6 | Planning & reflection (LangGraph introduced): workflows vs agents and the workflow patterns (chain, route, parallelize; routing by task, including cheap vs capable model), human-in-the-loop (pause and resume with `interrupt` + checkpoints, approving a plan, clarifying questions, escalation), reflection as evaluator-optimizer; the Research Assistant moves to LangGraph in an explicit restructuring step: the v4 class (loop, budget, caching, clearing, compaction, rollback, citations, hooks, memory queue) is split into graph nodes and small components, and the learner moves their own code into that structure | Plan → approve → execute → critique |
+| 6 | Planning & reflection (LangGraph introduced): workflows vs agents and the workflow patterns (chain, route, parallelize; routing by task, including cheap vs capable model), human-in-the-loop (pause and resume with `interrupt` + checkpoints, approving a plan, clarifying questions, escalation), reflection as evaluator-optimizer; the Research Assistant restarts clean on LangGraph (v6): not a port of the v5 class | Plan → approve → execute → critique |
 | 7 | Agent Skills | Packaged capabilities |
 | 8 | MCP — fundamentals, advanced, auth | Own MCP server for the assistant |
 | 9 | Multi-agent orchestration (LangGraph): hub-and-spoke (a supervisor delegates to specialists and combines results) as the main pattern, compared with peer handoffs and hierarchies | Supervisor plus searcher, reader and writer agents |
@@ -36,6 +36,7 @@ Module → lessons (15–30 min) → each lesson: reading, 3–5 question quiz, 
 - Framework approach: from scratch with the raw Anthropic SDK first, LangGraph from M6.
 - Short Python tips appear inline wherever needed.
 - No separate capstone: the Research Assistant is built up across the whole course.
+- **Clean restart at Module 6 (owner's decision, 2026-11-27):** v1 to v5 are built by hand to learn how agents work; by v5 the project is ~15 files and a large class. v6 starts fresh on LangGraph with about 4 files (`graph.py` written by the learner; `library.py` with `search_corpus` and `cited_answer` given; prompts; `main.py`). The project-step lesson opens with a table mapping each v5 feature to what replaces it: the loop and `max_turns` -> the graph and its recursion limit; rollback and history -> the checkpointer; approval hooks -> `interrupt`; clearing and compaction -> the API's context editing or compaction (one line, not in the project); caching -> automatic caching (one line); budget -> a counter in the state or dropped; memory files -> dropped (the LangGraph store if it returns later). Kept: `search_corpus` and API citations.
 
 ### Lesson plans
 Each lesson: ~15 min reading with a "Why this matters for agents" box, 3–5 quiz questions, 1 exercise.
@@ -91,6 +92,17 @@ The platform proxy already forwards `count_tokens` and beta headers, and its cos
 | P5 | Research Assistant v5 (lesson 5.5, builds on the learner's own v4) | `search_corpus_tool(index)`: BM25 + vector rankings fused, top 3 as `search_result` blocks (replaces v4's search + read_document; web search is off in v5); API citations replace v2's `[id]` check (an explicit swap: `CITATION_RULE`, `check_citations`, `read_ids`, `Reply.unverified` go; `GROUNDED_RULE`, `cited_answer`, `Reply.grounded` come); a Run compares v4's and v5's top 3 for the same questions |
 
 Platform work before 5.2 ✅: `fastembed` with `BAAI/bge-small-en-v1.5` (384-number vectors) in the sandbox image, the model baked in at build time since runs reach only the gateway and checks have no network. The image grew from 173 MB to 508 MB; container start time is unchanged.
+
+**Module 6** (LangGraph introduced; the Research Assistant restarts clean, see the decision above). Already covered, not repeated: the hand-written agent loop (1.4), approval as a before-hook decision (2.5), structured output (1.3). LangGraph runs the graph (state, edges, checkpoints, pauses); nodes call the raw Anthropic SDK (`client.messages.create`), no `langchain-anthropic`, so citations, `search_result` blocks, the proxy and replay tests work as before. Exercises go back to the spec + hints format (no Step by step: owner's choice for the fresh start).
+| # | Lesson | Exercise |
+|---|---|---|
+| 6.1 | Workflows vs agents (code decides the steps vs the model does); LangGraph basics: state, nodes, edges; the chain pattern with a gate between steps | A 3-node chain: outline -> check the outline (a gate in plain code) -> write |
+| 6.2 | Routing and parallel steps: conditional edges; routing by task, including a cheap model for easy questions and a capable one for hard ones; fan-out with `Send` and a reducer that merges results | A router that sends a question to Haiku or Sonnet; split a question into parts, search them in parallel, merge |
+| 6.3 | Human in the loop: checkpointer and `thread_id`; `interrupt()` pauses, `Command(resume=...)` continues; approve, edit or reject a plan; clarifying questions; escalation. Compared with 2.5: a hook asks within one call, an interrupt can wait hours. Persistent checkpointers (SQLite, Postgres) in the lesson only | plan -> interrupt for approval -> execute, resumed with approve, edit or reject |
+| 6.4 | Reflection (evaluator-optimizer): writer and critic in a loop; the critic answers with structured output (pass or revise, plus feedback); a round limit; when reflection pays off and when it only costs | draft -> critique -> revise, stopping on pass or after 2 rounds |
+| P6 | Research Assistant v6 (lesson 6.5, a clean restart, not built on v5) | plan (Sonnet) -> approve (interrupt) -> research (a node running the search loop with citations) -> critique -> revise or finish. The learner writes `graph.py` (state, nodes, edges); given: `library.py` (`search_corpus`, `cited_answer`, the research loop), `prompts.py`, `main.py`. The lesson opens with the v5 -> v6 table |
+
+Platform work before 6.1 ✅: `langgraph` 1.2.24 in the sandbox image (+50 MB, 508 MB to 558 MB; import about 2 s under 1 CPU). Checked in a locked-down container: a chain with a conditional edge, fan-out with `Send` and an `operator.add` reducer, `interrupt` + `Command(resume=...)` with `InMemorySaver` and `thread_id`, and `GraphRecursionError` from `recursion_limit`. Runs have no keyboard input: the "human" is a scripted function in `main.py`.
 
 Exercise code receives the `client` as a parameter. Hidden tests give it a real `Anthropic` client whose HTTP transport replays **hand-written** responses in the exact API format (validated against the SDK's `Message` type) and records the requests sent. Runs read the model from `AGENT_MODEL`, injected from the learner's profile.
 

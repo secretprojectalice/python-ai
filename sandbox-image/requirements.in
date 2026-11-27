@@ -4,3 +4,4 @@ pydantic
 httpx
 pytest
 fastembed  # local embeddings (ONNX, no PyTorch) for Module 5
+langgraph  # graphs, checkpoints and interrupts for Module 6 (nodes call the raw Anthropic SDK)

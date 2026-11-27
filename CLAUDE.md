@@ -23,6 +23,7 @@ Area rules live next to the code and load when you work there: [backend/CLAUDE.m
 - [x] Step 7: Module 3. Sub-steps: 7a lesson plan ✅ (in the brief) · 7b lesson 3.1 ✅ · 7c lesson 3.2 ✅ · 7d lesson 3.3 ✅ · 7e lesson 3.4 ✅ · 7f project step P3 (lesson 3.5) ✅
 - [x] Step 8: Module 4. Sub-steps: 8a lesson plan ✅ (in the brief) · 8b lesson 4.1 ✅ · 8c lesson 4.2 ✅ · 8d project step P4 (lesson 4.3) ✅
 - [x] Step 9: Module 5. Sub-steps: 9a lesson plan ✅ (in the brief) · 9b lesson 5.1 ✅ · 9c embedding model in the sandbox image ✅ · 9d lesson 5.2 ✅ · 9e lesson 5.3 ✅ · 9f lesson 5.4 ✅ · 9g project step P5 (lesson 5.5) ✅
+- [ ] Step 10: Module 6. Sub-steps: 10a lesson plan ✅ (in the brief) · 10b LangGraph in the sandbox image ✅ · 10c lesson 6.1 · 10d lesson 6.2 · 10e lesson 6.3 · 10f lesson 6.4 · 10g project step P6 (lesson 6.5)
 - Parked on branch `tests/check-text-retrofit` (not merged, owner's choice): `check_text` in 7 earlier exercises' tests, plus a `hint` argument and a clear message for non-str output. Merge it when learners find test failures hard to read; re-run the content check after merging.
 
 ## Key decisions (summary)
@@ -32,9 +33,10 @@ Area rules live next to the code and load when you work there: [backend/CLAUDE.m
 - Code runs server-side: one short-lived, locked-down Docker container per run (`app/sandbox/`), with the workspace persisted on the host (`data/workspaces/<user>/<exercise>`). `check` mode mounts the hidden tests read-only and parses pytest's JUnit XML report. Run mode joins the internal `academy-sandbox` network (only the gateway is reachable); check mode has no network.
 - The learner's Anthropic key is stored encrypted on the server. The sandbox calls the LLM through the platform proxy (`ANTHROPIC_BASE_URL`), which injects the key and records traces and cost.
 - Content: Markdown in `content/`. Exercises have `starter/`, `solution/`, `tests/` and hand-written LLM fixtures (exact API format, not recorded: free and repeatable).
-- Running project: a Research Assistant built up across modules. LangGraph from Module 6.
+- Running project: a Research Assistant built up across modules, by hand in v1 to v5. Module 6 restarts it clean on LangGraph (v6, about 4 files; not a port of v5); only `search_corpus` and API citations carry over, as given code.
 - Default model: Haiku 5.5; Sonnet 5.5 for planning and multi-agent.
 - Runs get `AGENT_MODEL` (the profile's model) next to `ANTHROPIC_BASE_URL`/`ANTHROPIC_API_KEY`; checks get none of them.
+- LangGraph (Module 6+): `langgraph` in the sandbox image; nodes call the raw Anthropic SDK (no `langchain-anthropic`), so the proxy, citations and replay tests work unchanged.
 - Embeddings (Module 5): Anthropic has none; a local model (`fastembed` + `BAAI/bge-small-en-v1.5`) is baked into the sandbox image, so no key and no network. Hosted APIs (Voyage) are shown in lessons only. Hidden tests use a fake embedder.
 - Search: corpus mounted read-only at `/corpus`; Tavily via the platform proxy (`TAVILY_BASE_URL` + run token) when the profile has a key, corpus fallback otherwise, always announced to the learner (run-output notice + exercise page hint).
 - API contract = FastAPI-generated OpenAPI (from Pydantic models). No hand-written spec, no frontend mocks. The draft spec from commit 04052a8 (`docs/api/openapi.yaml`) can serve as a reference.
