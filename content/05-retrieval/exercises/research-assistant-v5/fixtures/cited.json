@@ -1,0 +1,33 @@
+{
+  "id": "msg_01Cited",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "Name a tool after what it does, like find_customer",
+      "citations": [
+        {
+          "type": "search_result_location",
+          "source": "tools#0",
+          "title": "Tools > Naming",
+          "cited_text": "A tool has a name like find_customer.",
+          "search_result_index": 0,
+          "start_block_index": 0,
+          "end_block_index": 1
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 900,
+    "output_tokens": 60
+  }
+}

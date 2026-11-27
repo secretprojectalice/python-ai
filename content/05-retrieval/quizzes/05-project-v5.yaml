@@ -1,0 +1,60 @@
+questions:
+  - id: one-tool
+    type: single
+    prompt: "In v5, how many search tools does the model see, and why?"
+    options:
+      - { id: a, text: "Two, one for BM25 and one for vector search, so the model can choose which one fits the question" }
+      - { id: b, text: "One: the fusion happens inside the tool, so the model only says what to look for" }
+      - { id: c, text: "Three, adding a read_document tool for whole documents" }
+      - { id: d, text: "None: retrieval runs before every question" }
+    correct: [b]
+    explanation: |
+      The model shouldn't have to know which search suits a question. One tool runs both rankings and fuses them.
+
+  - id: wide
+    type: single
+    prompt: "search_corpus keeps 3 passages. Why does each ranking go 20 deep before fusing?"
+    options:
+      - { id: a, text: "BM25 always returns at least 20 results, whatever k you pass to it" }
+      - { id: b, text: "The model reads all 20 candidates and picks the 3 it likes best" }
+      - { id: c, text: "A passage 5th in both lists can beat one 1st in only one" }
+      - { id: d, text: "20 is the maximum number of search_result blocks in one tool result" }
+    correct: [c]
+    explanation: |
+      Fusion rewards agreement. With only the top 3 of each list, a passage both searches rank a little lower would never be seen.
+
+  - id: swap
+    type: single
+    prompt: "Why does v5 remove check_citations instead of keeping it next to the API citations?"
+    options:
+      - { id: a, text: "Two checks would give two answers to one question: what is this answer based on" }
+      - { id: b, text: "The regular expression is too slow to run on long answers with many citations" }
+      - { id: c, text: "The API rejects any answer whose text contains ids in square brackets after citations" }
+      - { id: d, text: "check_citations needs Tavily, which is off in v5" }
+    correct: [a]
+    explanation: |
+      The API citations point to exact passages; the old check only knew ids of documents read with a tool v5 doesn't have.
+
+  - id: passages
+    type: single
+    prompt: "What is the main gain of returning passages instead of whole documents, on this small library?"
+    options:
+      - { id: a, text: "Many more questions find the right document" }
+      - { id: b, text: "The model needs no extra read call, and citations point to the exact passage" }
+      - { id: c, text: "The search no longer needs an embedding model" }
+      - { id: d, text: "The answers get longer and more detailed, because more of each document fits into the context" }
+    correct: [b]
+    explanation: |
+      Both versions usually find the right document here. v5 hands over the passage itself, which is what the answer cites.
+
+  - id: ungrounded
+    type: single
+    prompt: "Asked about the capital of Australia, v5 replies without any citations. What does grounded=False tell you?"
+    options:
+      - { id: a, text: "The search tool crashed" }
+      - { id: b, text: "The model didn't call search_corpus at all, so the answer is wrong" }
+      - { id: c, text: "The library has a passage about Australia that the model forgot to cite" }
+      - { id: d, text: "Nothing in the answer points to the library: a fair 'not covered', or the model's own knowledge" }
+    correct: [d]
+    explanation: |
+      Vector search always returns passages, so it's the model that says "not covered". No citations means nothing ties the answer to your documents.
